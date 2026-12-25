@@ -13,6 +13,8 @@ import { itemsRepo } from '../src/main/db/items'
 import { bomRepo } from '../src/main/db/bom'
 import { ordersRepo } from '../src/main/db/orders'
 import { movesRepo } from '../src/main/db/moves'
+import { inventoryCostRepo } from '../src/main/db/inventory-cost'
+import { purchaseService } from '../src/main/services/purchase'
 import { plansRepo } from '../src/main/db/plans'
 import { bookProduction, issueMaterial, planOrder, purchaseSuggestions } from '../src/main/services/planning'
 
@@ -57,7 +59,11 @@ for (const [code, qty] of Object.entries(bomQty)) {
 }
 
 // The workbook's own Material_Log: one inward on RM-01, then outwards for order 55.
-movesRepo.create({ itemId: rm['RM-01']!, direction: 'in', qty: 1, reason: 'purchase' })
+// Synthetic fixture valuation for the purchase service.
+inventoryCostRepo.initialize({ itemId: rm['RM-01']!, quantity: '10', value: '100', basis: 'Test fixture' })
+const receipt = purchaseService.createDraft({ documentNo: 'TEST-RK', businessDate: Date.now(),
+  lines: [{ itemId: rm['RM-01']!, quantity: '1', unitCost: '10' }] })
+purchaseService.confirm(receipt.id)
 
 const { order: o55 } = ordersRepo.create({
   orderNo: '55', orderDate: Date.UTC(2025, 9, 25), fgItemId: fg.id, qtyOrdered: 2, dueDate: Date.UTC(2025, 10, 5)

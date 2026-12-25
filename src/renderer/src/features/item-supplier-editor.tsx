@@ -99,7 +99,7 @@ export function ItemSupplierEditor({
       <div className="flex items-center justify-between">
         <Label className="flex items-center gap-1.5">
           <TruckIcon className="size-3.5" />
-          Suppliers
+          供应商
           {links.length > 1 && (
             <Badge variant="muted" className="h-4 px-1 text-[10px]">
               {links.length}
@@ -110,7 +110,7 @@ export function ItemSupplierEditor({
 
       {links.length === 0 && !creating && (
         <p className="text-[11px] text-muted-foreground">
-          A part with no supplier can never appear on a purchase list. Add one or more below.
+          未设置供应商的物料不会出现在采购清单中，请添加供应商。
         </p>
       )}
 
@@ -121,7 +121,7 @@ export function ItemSupplierEditor({
               {link.supplierName}
               {link.supplierId.startsWith('new:') && (
                 <Badge variant="muted" className="ml-1.5 h-4 px-1 text-[10px]">
-                  new
+                  新增
                 </Badge>
               )}
             </span>
@@ -137,11 +137,11 @@ export function ItemSupplierEditor({
                     onClick={() => setPreferred(link.supplierId)}
                   >
                     <StarIcon className="size-3" />
-                    Make preferred
+                    设为首选
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-64 text-xs">
-                  Shortages for this part will be grouped under this supplier instead.
+                  此物料缺料将归入该供应商。
                 </TooltipContent>
               </Tooltip>
             )}
@@ -158,7 +158,7 @@ export function ItemSupplierEditor({
           {/* What differs per vendor — the reason to hold more than one. */}
           <div className="mt-2 grid grid-cols-3 gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Their part no.</Label>
+              <Label className="text-[10px] text-muted-foreground">供应商物料编号</Label>
               <Input
                 className="h-7 text-xs"
                 value={link.supplierSku ?? ''}
@@ -167,7 +167,7 @@ export function ItemSupplierEditor({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Unit price</Label>
+              <Label className="text-[10px] text-muted-foreground">单价</Label>
               <Input
                 className="h-7 text-xs"
                 value={link.unitPrice ?? ''}
@@ -182,7 +182,7 @@ export function ItemSupplierEditor({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Lead days</Label>
+              <Label className="text-[10px] text-muted-foreground">交货天数</Label>
               <Input
                 className="h-7 text-xs"
                 value={link.leadTimeDays ?? ''}
@@ -203,7 +203,7 @@ export function ItemSupplierEditor({
       {creating ? (
         <div className="space-y-2 rounded-md border border-dashed p-2.5">
           <div className="flex items-center justify-between">
-            <Label className="text-xs">New supplier</Label>
+            <Label className="text-xs">新建供应商</Label>
             <Button variant="ghost" size="icon" className="size-6" onClick={() => setCreating(false)}>
               <XIcon className="size-3" />
             </Button>
@@ -213,7 +213,7 @@ export function ItemSupplierEditor({
               className="h-8"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Name"
+              placeholder="名称"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && addNew()}
             />
@@ -221,28 +221,28 @@ export function ItemSupplierEditor({
               className="h-8"
               value={draft.contact}
               onChange={(e) => setDraft({ ...draft, contact: e.target.value })}
-              placeholder="Contact"
+              placeholder="联系人"
             />
             <Input
               className="h-8"
               value={draft.phone}
               onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-              placeholder="Phone"
+              placeholder="电话"
             />
             <Input
               className="h-8"
               value={draft.leadTimeDays}
               onChange={(e) => setDraft({ ...draft, leadTimeDays: e.target.value })}
-              placeholder="Lead time (days)"
+              placeholder="交货周期（天）"
               inputMode="numeric"
             />
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Created when you save the item. A name that already exists is reused rather than duplicated.
+            保存物料时创建，已有同名记录将直接复用。
           </p>
           <Button size="sm" className="h-7 gap-1" disabled={!draft.name.trim()} onClick={addNew}>
             <PlusIcon className="size-3" />
-            Add to this item
+            关联到此物料
           </Button>
         </div>
       ) : (
@@ -255,7 +255,7 @@ export function ItemSupplierEditor({
             }}
           >
             <SelectTrigger className={cn('h-8 flex-1', !available.length && 'opacity-60')}>
-              <SelectValue placeholder={available.length ? 'Add an existing supplier' : 'All suppliers added'} />
+              <SelectValue placeholder={available.length ? "添加已有供应商" : "已添加全部供应商"} />
             </SelectTrigger>
             <SelectContent className="max-h-64">
               {available.map((supplier) => (
@@ -268,7 +268,7 @@ export function ItemSupplierEditor({
           </Select>
           <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
             <UserPlusIcon className="size-3.5" />
-            New supplier
+            新建供应商
           </Button>
         </div>
       )}
@@ -277,9 +277,8 @@ export function ItemSupplierEditor({
         <>
           <Separator />
           <p className="text-[11px] text-muted-foreground">
-            {links.find((l) => l.isPreferred)?.supplierName} is the preferred source, so this part&rsquo;s shortages
-            appear under them. The other {links.length - 1} {links.length === 2 ? 'is an' : 'are'} alternative
-            {links.length === 2 ? '' : 's'} you can fall back on.
+            首选供应商为 {links.find((l) => l.isPreferred)?.supplierName}，此物料的采购需求归入该供应商。
+            另有 {links.length - 1} 家备选供应商。
           </p>
         </>
       )}

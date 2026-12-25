@@ -75,12 +75,11 @@ export function PreferredBadge({ className }: { className?: string }): React.JSX
       <TooltipTrigger asChild>
         <Badge variant="success" className={cn('h-4 gap-0.5 px-1 text-[10px]', className)}>
           <StarIcon className="size-2.5" />
-          preferred
+          首选
         </Badge>
       </TooltipTrigger>
       <TooltipContent className="max-w-64 text-xs">
-        Shortages for this part are grouped under this supplier on the purchase list. The others are
-        alternatives you can fall back on.
+        此物料缺料归入首选供应商，其他供应商可作为备选。
       </TooltipContent>
     </Tooltip>
   )
@@ -108,9 +107,9 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }): React.JSX
 
 export function DirectionIcon({ direction }: { direction: MoveDirection }): React.JSX.Element {
   return direction === 'in' ? (
-    <ArrowDownIcon className="size-3.5 text-emerald-500" aria-label="Inward" />
+    <ArrowDownIcon className="size-3.5 text-emerald-500" aria-label="入库" />
   ) : (
-    <ArrowUpIcon className="size-3.5 text-amber-600" aria-label="Outward" />
+    <ArrowUpIcon className="size-3.5 text-amber-600" aria-label="出库" />
   )
 }
 
@@ -146,7 +145,7 @@ export function StockCell({
           <span className={cn('font-medium', negative && 'text-destructive')}>{formatQty(currentStock)}</span>
           {hasCommitment && (
             <span className={cn('text-xs', freeStock < 0 ? 'text-destructive' : 'text-muted-foreground')}>
-              ({formatQty(freeStock)} free)
+              ({formatQty(freeStock)} 可用）
             </span>
           )}
           {belowReorder && <AlertTriangleIcon className="size-3.5 text-amber-500" />}
@@ -155,27 +154,27 @@ export function StockCell({
       <TooltipContent className="max-w-xs">
         <div className="space-y-1 text-xs">
           <p>
-            <span className="text-muted-foreground">On hand</span> {formatQty(currentStock, unit)}
+            <span className="text-muted-foreground">现存量</span> {formatQty(currentStock, unit)}
           </p>
           {hasCommitment && (
             <>
               <p>
-                <span className="text-muted-foreground">Committed to open orders</span> {formatQty(committed, unit)}
+                <span className="text-muted-foreground">未完成订单已预留</span> {formatQty(committed, unit)}
               </p>
               <p>
-                <span className="text-muted-foreground">Free</span> {formatQty(freeStock, unit)}
+                <span className="text-muted-foreground">可用</span> {formatQty(freeStock, unit)}
               </p>
             </>
           )}
           {reorderLevel > 0 && (
             <p>
-              <span className="text-muted-foreground">Reorder at</span> {formatQty(reorderLevel, unit)}
+              <span className="text-muted-foreground">补货点</span> {formatQty(reorderLevel, unit)}
             </p>
           )}
           {freeStock < 0 && (
-            <p className="text-destructive">Open orders need more of this than exists.</p>
+            <p className="text-destructive">未完成订单需求超过现存量。</p>
           )}
-          {negative && <p className="text-destructive">Negative stock — a receipt was probably never logged.</p>}
+          {negative && <p className="text-destructive">库存为负，请检查是否漏记入库。</p>}
         </div>
       </TooltipContent>
     </Tooltip>
@@ -213,7 +212,7 @@ export function BoxCount({
         <TooltipTrigger asChild>
           <span className="text-xs text-muted-foreground">—</span>
         </TooltipTrigger>
-        <TooltipContent>Set Quantity Packed on this item to get a carton count</TooltipContent>
+        <TooltipContent>设置每箱数量后可计算箱数</TooltipContent>
       </Tooltip>
     )
   }
@@ -223,7 +222,7 @@ export function BoxCount({
       <span className="font-medium tabular-nums">{totalBoxes}</span>
       {loose > 0 && (
         <span className="text-xs text-muted-foreground">
-          ({fullBoxes} full + {formatQty(loose, unit)} loose)
+          ({fullBoxes} 整箱 +  {formatQty(loose, unit)} 散件）
         </span>
       )}
     </span>

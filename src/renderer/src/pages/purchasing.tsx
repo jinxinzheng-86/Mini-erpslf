@@ -37,8 +37,8 @@ export function PurchasingPage(): React.JSX.Element {
       <div className="p-5">
         <EmptyState
           icon={ShoppingCartIcon}
-          title="Nothing to buy"
-          description="Every open order's material is covered by free stock. Shortages appear here as soon as a plan finds one."
+          title="暂无采购需求"
+          description="未完成订单的物料均可由可用库存满足，计划发现缺料时会显示在此。"
         />
       </div>
     )
@@ -51,15 +51,15 @@ export function PurchasingPage(): React.JSX.Element {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium">
-            {pluralise(totalLines, 'part')} to buy from {pluralise(groups.length, 'supplier')}
+            {pluralise(totalLines, 'part')} 待采购，供应商 {pluralise(groups.length, 'supplier')}
           </p>
           <p className="text-xs text-muted-foreground">
-            Shortages across every open order&rsquo;s live plan, combined per part.
+            汇总所有未完成订单的有效计划，按物料统计缺料。
           </p>
         </div>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void window.api.purchasing.exportCsv()}>
           <DownloadIcon className="size-3.5" />
-          Export purchase list
+          导出采购清单
         </Button>
       </div>
 
@@ -84,14 +84,14 @@ export function PurchasingPage(): React.JSX.Element {
                 {group.leadTimeDays != null && (
                   <span className="inline-flex items-center gap-1">
                     <CalendarClockIcon className="size-3" />
-                    {pluralise(group.leadTimeDays, 'day')} lead time
+                    {pluralise(group.leadTimeDays, 'day')} 交货周期
                   </span>
                 )}
               </div>
             </div>
             {!group.supplierId && (
               <p className="text-[11px] text-muted-foreground">
-                No supplier is set on these items. Set one on the item so this becomes a callable list.
+                这些物料未设供应商，请在物料中设置。
               </p>
             )}
           </CardHeader>
@@ -99,11 +99,11 @@ export function PurchasingPage(): React.JSX.Element {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-24">Code</TableHead>
-                  <TableHead>Part</TableHead>
-                  <TableHead className="w-28 text-right">Qty short</TableHead>
-                  <TableHead className="w-28">Order by</TableHead>
-                  <TableHead>Needed for</TableHead>
+                  <TableHead className="w-24">编码</TableHead>
+                  <TableHead>物料</TableHead>
+                  <TableHead className="w-28 text-right">缺少数量</TableHead>
+                  <TableHead className="w-28">最晚订货日</TableHead>
+                  <TableHead>需求来源</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -128,7 +128,7 @@ export function PurchasingPage(): React.JSX.Element {
                               </span>
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs text-xs">
-                              Earliest order due date, minus this supplier&rsquo;s lead time.
+                              最早订单交期减去供应商交货周期。
                             </TooltipContent>
                           </Tooltip>
                         ) : (
@@ -145,8 +145,8 @@ export function PurchasingPage(): React.JSX.Element {
                                 </Badge>
                               </TooltipTrigger>
                               <TooltipContent className="text-xs">
-                                Needs {formatQty(order.qty, line.unit)}
-                                {order.dueDate ? ` · due ${formatDate(order.dueDate)}` : ''}
+                                需求 {formatQty(order.qty, line.unit)}
+                                {order.dueDate ? ` · 交期 ${formatDate(order.dueDate)}` : ''}
                               </TooltipContent>
                             </Tooltip>
                           ))}

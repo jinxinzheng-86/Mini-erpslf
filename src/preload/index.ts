@@ -39,6 +39,22 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
     exportPartsCsv: (id) => invoke('suppliers:exportPartsCsv', id)
   },
 
+  issues: {
+    createDraft: (input) => invoke('issues:createDraft', input),
+    confirm: (id) => invoke('issues:confirm', id),
+    reverse: (id, reason) => invoke('issues:reverse', id, reason)
+  },
+
+  purchases: {
+    createDraft: (input) => invoke('purchases:createDraft', input),
+    confirm: (id) => invoke('purchases:confirm', id)
+  },
+
+  costs: {
+    classify: () => invoke('costs:classify'),
+    initialize: (input) => invoke('costs:initialize', input)
+  },
+
   items: {
     list: (query) => invoke('items:list', query),
     detail: (id) => invoke('items:detail', id),
@@ -133,6 +149,7 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
   backup: {
     list: () => invoke('backup:list'),
     create: () => invoke('backup:create'),
+    choose: () => invoke('backup:choose'),
     restore: (path) => invoke('backup:restore', path),
     exportJson: () => invoke('backup:exportJson'),
     revealFolder: () => invoke('backup:revealFolder')

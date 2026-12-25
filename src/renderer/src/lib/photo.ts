@@ -51,7 +51,7 @@ function draw(source: ImageBitmap | HTMLImageElement, max: number, quality: numb
   canvas.width = size.width
   canvas.height = size.height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('This computer could not process the image')
+  if (!context) throw new Error("本机无法处理图片")
   // White underneath, because a transparent PNG flattened to JPEG would otherwise
   // composite onto black and look wrong.
   context.fillStyle = '#ffffff'
@@ -63,9 +63,9 @@ function draw(source: ImageBitmap | HTMLImageElement, max: number, quality: numb
 
 /** Reads a picked file and produces both sizes. Throws with a readable message. */
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
-  if (!file.type.startsWith('image/')) throw new Error('That file is not an image')
+  if (!file.type.startsWith('image/')) throw new Error("所选文件不是图片")
   if (file.size > MAX_INPUT_BYTES) {
-    throw new Error(`That image is ${Math.round(file.size / 1024 / 1024)} MB. Pick one under 25 MB.`)
+    throw new Error(`图片大小为 ${Math.round(file.size / 1024 / 1024)} MB，请选择小于 25 MB 的图片。`)
   }
 
   let source: ImageBitmap | HTMLImageElement
@@ -82,13 +82,13 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
       }
       img.onerror = () => {
         URL.revokeObjectURL(url)
-        reject(new Error('That image could not be read'))
+        reject(new Error("无法读取图片"))
       }
       img.src = url
     })
   }
 
-  if (!source.width || !source.height) throw new Error('That image has no dimensions')
+  if (!source.width || !source.height) throw new Error("图片尺寸无效")
 
   const full = draw(source, FULL_MAX, FULL_QUALITY)
   const thumb = draw(source, THUMB_MAX, THUMB_QUALITY)

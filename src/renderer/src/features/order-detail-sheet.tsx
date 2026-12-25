@@ -83,8 +83,8 @@ export function OrderDetailSheet({
       if (!result.plan) return null
       const short = result.plan.lines.filter((l) => l.shortage > 0).length
       return short === 0
-        ? `Planned — all ${pluralise(result.plan.lines.length, 'component')} covered by stock`
-        : `Planned — ${pluralise(short, 'component')} short`
+        ? `计划完成，全部${pluralise(result.plan.lines.length, 'component')}库存可满足`
+        : `计划完成，${pluralise(short, 'component')}缺料`
     }
   })
 
@@ -94,9 +94,9 @@ export function OrderDetailSheet({
       invalidate: invalidateAll,
       successMessage: (result) =>
         result.issued.length
-          ? `Issued ${pluralise(result.issued.length, 'component')}${result.short.length ? `, ${result.short.length} still short` : ''}`
+          ? `已领用 ${pluralise(result.issued.length, 'component')}${result.short.length ? `，${result.short.length} 仍缺料` : ''}`
           : null,
-      errorMessage: 'Nothing could be issued',
+      errorMessage: "无可领用库存",
       onSuccess: () => setSelected([])
     }
   )
@@ -105,7 +105,7 @@ export function OrderDetailSheet({
     ({ id, qty }: { id: string; qty: number }) => window.api.orders.bookProduction(id, qty),
     {
       invalidate: invalidateAll,
-      successMessage: 'Production booked',
+      successMessage: "生产入库",
       onSuccess: (result) => {
         if (result.ok) setProduceQty('')
       }
@@ -114,7 +114,7 @@ export function OrderDetailSheet({
 
   const setStatus = useAppMutation(
     ({ id, status }: { id: string; status: OrderStatus }) => window.api.orders.setStatus(id, status),
-    { invalidate: invalidateAll, successMessage: 'Status updated' }
+    { invalidate: invalidateAll, successMessage: "状态已更新" }
   )
 
   if (!orderId) return <Sheet open={false} onOpenChange={() => undefined} />
@@ -137,7 +137,7 @@ export function OrderDetailSheet({
           <>
             <SheetHeader className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-medium">Order {order.orderNo}</span>
+                <span className="font-mono text-sm font-medium">订单 {order.orderNo}</span>
                 <OrderStatusBadge status={order.status} />
               </div>
               <SheetTitle className="text-left text-lg">
@@ -146,10 +146,10 @@ export function OrderDetailSheet({
               </SheetTitle>
               <p className="text-sm text-muted-foreground">
                 {formatQty(order.qtyOrdered, order.fgUnit)}
-                {order.customer ? ` · for ${order.customer}` : ''}
+                {order.customer ? ` · 用于 ${order.customer}` : ''}
                 {' · ordered '}
                 {formatDate(order.orderDate)}
-                {order.dueDate ? ` · due ${formatDate(order.dueDate)}` : ''}
+                {order.dueDate ? ` · 交期 ${formatDate(order.dueDate)}` : ''}
               </p>
             </SheetHeader>
 
@@ -163,7 +163,7 @@ export function OrderDetailSheet({
                   onClick={() => runPlan.mutate(order.id)}
                 >
                   <RefreshCwIcon className={cn('size-3.5', runPlan.isPending && 'animate-spin')} />
-                  {plan ? 'Re-plan' : 'Plan material'}
+                  {plan ? 'Re-plan' : "计划用料"}
                 </Button>
 
                 {!!issuable.length && (
@@ -175,13 +175,13 @@ export function OrderDetailSheet({
                     onClick={() => issue.mutate({ id: order.id, only: selected.length ? selected : undefined })}
                   >
                     <PlayIcon className="size-3.5" />
-                    {selected.length ? `Issue ${pluralise(selected.length, 'line')}` : 'Issue all available'}
+                    {selected.length ? `领用 ${pluralise(selected.length, 'line')}` : "领用全部可用量"}
                   </Button>
                 )}
 
                 <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => openOrderForm(order.id)}>
                   <PencilIcon className="size-3.5" />
-                  Edit
+                  编辑
                 </Button>
 
                 {/* Cancelling is the one status change that is a real decision rather
@@ -195,7 +195,7 @@ export function OrderDetailSheet({
                     onClick={() => setStatus.mutate({ id: order.id, status: 'cancelled' })}
                   >
                     <BanIcon className="size-3.5" />
-                    Cancel order
+                    取消订单
                   </Button>
                 )}
               </div>
@@ -207,7 +207,7 @@ export function OrderDetailSheet({
                     <div className="rounded-lg border p-3">
                       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <PackageIcon className="size-3.5" />
-                        Ships as
+                        包装数量
                       </p>
                       <BoxCount
                         fullBoxes={packing.finished.fullBoxes}
@@ -222,7 +222,7 @@ export function OrderDetailSheet({
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <p className="mt-1.5 cursor-help text-[11px] text-amber-600">
-                              {pluralise(packing.gaps.length, 'field')} missing
+                              {pluralise(packing.gaps.length, 'field')} 缺失
                             </p>
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
@@ -241,21 +241,21 @@ export function OrderDetailSheet({
                     <div className="rounded-lg border p-3">
                       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <ScaleIcon className="size-3.5" />
-                        Weight
+                        重量
                       </p>
                       <div className="space-y-0.5 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Finished, gross</span>
+                          <span className="text-muted-foreground">成品毛重</span>
                           <span className="tabular-nums">{formatWeight(weight.finishedGross)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Material to issue</span>
+                          <span className="text-muted-foreground">待领用物料</span>
                           <span className="tabular-nums">{formatWeight(weight.materialNet)}</span>
                         </div>
                       </div>
                       {weight.missingWeightCodes.length > 0 && (
                         <p className="mt-1.5 text-[11px] text-muted-foreground">
-                          Partial — no weight on {weight.missingWeightCodes.slice(0, 3).join(', ')}
+                          部分物料未设重量 {weight.missingWeightCodes.slice(0, 3).join(', ')}
                           {weight.missingWeightCodes.length > 3 ? ` +${weight.missingWeightCodes.length - 3}` : ''}
                         </p>
                       )}
@@ -270,7 +270,7 @@ export function OrderDetailSheet({
                   <div className="space-y-1.5">
                     <Label className="flex items-center gap-1.5 text-xs">
                       <FactoryIcon className="size-3.5" />
-                      Book finished units into stock
+                      成品入库
                     </Label>
                     <Input
                       className="h-8 w-28"
@@ -286,10 +286,10 @@ export function OrderDetailSheet({
                     disabled={book.isPending}
                     onClick={() => book.mutate({ id: order.id, qty: Number(produceQty) || remaining })}
                   >
-                    Book {formatQty(Number(produceQty) || remaining, order.fgUnit)}
+                    入库 {formatQty(Number(produceQty) || remaining, order.fgUnit)}
                   </Button>
                   <p className="text-[11px] text-muted-foreground">
-                    {formatQty(order.producedQty)} of {formatQty(order.qtyOrdered)} built · {formatQty(remaining)} left
+                    {formatQty(order.producedQty)} 共 {formatQty(order.qtyOrdered)} 已完成 · {formatQty(remaining)} 剩余
                   </p>
                 </div>
               )}
@@ -297,7 +297,7 @@ export function OrderDetailSheet({
               {order.status === 'completed' && (
                 <p className="flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-600">
                   <CheckCircle2Icon className="size-4" />
-                  All {formatQty(order.qtyOrdered, order.fgUnit)} built and booked into stock.
+                  全部 {formatQty(order.qtyOrdered, order.fgUnit)} 已完成并入库。
                 </p>
               )}
 
@@ -306,25 +306,25 @@ export function OrderDetailSheet({
               {!plan ? (
                 <div className="rounded-lg border border-dashed p-6 text-center">
                   <p className="text-sm text-muted-foreground">
-                    This order has not been planned yet. Planning explodes {order.fgCode}&rsquo;s bill of materials by{' '}
-                    {formatQty(order.qtyOrdered)} and works out what has to be bought.
+                    此订单尚未计划。计划将展开 {order.fgCode}的物料清单，按{' '}
+                    {formatQty(order.qtyOrdered)} 计算采购需求。
                   </p>
                   <Button className="mt-3 gap-1.5" size="sm" onClick={() => runPlan.mutate(order.id)}>
                     <RefreshCwIcon className="size-3.5" />
-                    Plan material
+                    计划用料
                   </Button>
                 </div>
               ) : (
                 <Tabs defaultValue="plan">
                   <TabsList className="w-full">
                     <TabsTrigger value="plan" className="flex-1 text-xs">
-                      Plan ({lines.length})
+                      计划（{lines.length})
                     </TabsTrigger>
                     <TabsTrigger value="pick" className="flex-1 text-xs">
-                      Pick list
+                      拣料清单
                     </TabsTrigger>
                     <TabsTrigger value="history" className="flex-1 text-xs">
-                      History ({history?.length ?? 0})
+                      历史（{history?.length ?? 0})
                     </TabsTrigger>
                   </TabsList>
 
@@ -332,10 +332,10 @@ export function OrderDetailSheet({
                   <TabsContent value="plan" className="mt-3 space-y-2">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>
-                        Planned {formatDateTime(plan.createdAt)}
+                        已计划 {formatDateTime(plan.createdAt)}
                         {shortLines.length > 0 && (
                           <span className="ml-2 text-destructive">
-                            · {pluralise(shortLines.length, 'line')} short
+                            · {pluralise(shortLines.length, 'line')} 缺料
                           </span>
                         )}
                       </span>
@@ -346,7 +346,7 @@ export function OrderDetailSheet({
                         onClick={() => void window.api.orders.exportPlanCsv(order.id)}
                       >
                         <DownloadIcon className="size-3" />
-                        Export
+                        导出
                       </Button>
                     </div>
 
@@ -359,16 +359,16 @@ export function OrderDetailSheet({
                               onCheckedChange={(checked) =>
                                 setSelected(checked ? issuable.map((l) => l.rmItemId) : [])
                               }
-                              aria-label="Select all issuable lines"
+                              aria-label="选择全部可领用行"
                             />
                           </TableHead>
-                          <TableHead className="w-24">Code</TableHead>
-                          <TableHead>Component</TableHead>
-                          <TableHead className="w-24 text-right">Required</TableHead>
-                          <TableHead className="w-20 text-right">Issued</TableHead>
-                          <TableHead className="w-24 text-right">Available</TableHead>
-                          <TableHead className="w-24 text-right">Short</TableHead>
-                          <TableHead className="w-28">Supplier</TableHead>
+                          <TableHead className="w-24">编码</TableHead>
+                          <TableHead>组件</TableHead>
+                          <TableHead className="w-24 text-right">需求量</TableHead>
+                          <TableHead className="w-20 text-right">已领用</TableHead>
+                          <TableHead className="w-24 text-right">可用</TableHead>
+                          <TableHead className="w-24 text-right">缺料</TableHead>
+                          <TableHead className="w-28">供应商</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -386,7 +386,7 @@ export function OrderDetailSheet({
                                         checked ? [...prev, line.rmItemId] : prev.filter((id) => id !== line.rmItemId)
                                       )
                                     }
-                                    aria-label={`Select ${line.rmCode}`}
+                                    aria-label={`选择 ${line.rmCode}`}
                                   />
                                 )}
                               </TableCell>
@@ -422,9 +422,9 @@ export function OrderDetailSheet({
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent className="max-w-xs text-xs">
-                                    Free stock when the plan ran. Now: {formatQty(line.currentFreeStock, line.rmUnit)}.
+                                    计划时的可用库存。当前： {formatQty(line.currentFreeStock, line.rmUnit)}.
                                     {line.currentFreeStock !== line.stockAvailable &&
-                                      ' Re-plan to work from the current figure.'}
+                    ' 请重新计划以使用当前数量。'}
                                   </TooltipContent>
                                 </Tooltip>
                               </TableCell>
@@ -441,8 +441,8 @@ export function OrderDetailSheet({
                                       </span>
                                     </TooltipTrigger>
                                     <TooltipContent className="text-xs">
-                                      {line.supplierContact ?? line.supplierPhone ?? 'No contact recorded'}
-                                      {line.supplierLeadTimeDays != null && ` · ${line.supplierLeadTimeDays} day lead time`}
+                                      {line.supplierContact ?? line.supplierPhone ?? "未记录联系人"}
+                                      {line.supplierLeadTimeDays != null && ` · ${line.supplierLeadTimeDays} 天交货周期`}
                                     </TooltipContent>
                                   </Tooltip>
                                 ) : (
@@ -459,8 +459,7 @@ export function OrderDetailSheet({
                       <p className="flex items-start gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
                         <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                         <span>
-                          {pluralise(shortLines.length, 'component')} cannot be covered by free stock. The Purchasing
-                          page groups this with every other order&rsquo;s shortages by supplier.
+                          {pluralise(shortLines.length, 'component')} 可用库存不足，采购计划按供应商汇总缺料。
                         </span>
                       </p>
                     )}
@@ -470,13 +469,13 @@ export function OrderDetailSheet({
                   <TabsContent value="pick" className="mt-3 space-y-3">
                     {!pickList || pickList.totalLines === 0 ? (
                       <p className="py-6 text-center text-sm text-muted-foreground">
-                        Nothing left to pick — every component has been issued.
+                        全部组件已领用。
                       </p>
                     ) : (
                       <>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>
-                            {pluralise(pickList.totalLines, 'line')} across {pluralise(pickList.stops.length, 'location')}
+                            {pluralise(pickList.totalLines, 'line')} 分布于 {pluralise(pickList.stops.length, 'location')}
                           </span>
                           <Button
                             variant="ghost"
@@ -485,7 +484,7 @@ export function OrderDetailSheet({
                             onClick={() => void window.api.orders.exportPickListCsv(order.id)}
                           >
                             <DownloadIcon className="size-3" />
-                            Print list
+                            打印清单
                           </Button>
                         </div>
 
@@ -509,7 +508,7 @@ export function OrderDetailSheet({
                                     <span className="font-medium tabular-nums">{formatQty(line.qtyToPick, line.unit)}</span>
                                     {line.shortfall > 0 && (
                                       <span className="ml-2 text-xs text-destructive">
-                                        only {formatQty(line.onHand)} on shelf
+                                        仅 {formatQty(line.onHand)} 现存
                                       </span>
                                     )}
                                   </span>
@@ -522,7 +521,7 @@ export function OrderDetailSheet({
                         {pickList.unlocated.length > 0 && (
                           <div className="rounded-lg border border-dashed">
                             <div className="border-b bg-muted/40 px-3 py-1.5 text-sm font-medium text-muted-foreground">
-                              No location set
+                              未设库位
                             </div>
                             <div className="divide-y">
                               {pickList.unlocated.map((line) => (
@@ -538,7 +537,7 @@ export function OrderDetailSheet({
                               ))}
                             </div>
                             <p className="px-3 py-1.5 text-[11px] text-muted-foreground">
-                              Give these a Location and they will join a stop above.
+                              设置库位后将合并到对应拣料位置。
                             </p>
                           </div>
                         )}
@@ -549,8 +548,7 @@ export function OrderDetailSheet({
                   {/* ---------------------- plan history ---------------------- */}
                   <TabsContent value="history" className="mt-3 space-y-2">
                     <p className="text-xs text-muted-foreground">
-                      Every plan ever run for this order. The workbook overwrote one shared sheet, so only the most
-                      recent run survived.
+                      此订单的历次计划记录。
                     </p>
                     {(history ?? []).map((entry, index) => (
                       <div
@@ -567,19 +565,19 @@ export function OrderDetailSheet({
                               {formatDateTime(entry.createdAt)}
                               {index === 0 && !entry.supersededAt && (
                                 <Badge variant="success" className="ml-2 h-4 px-1 text-[10px]">
-                                  live
+                                  当前
                                 </Badge>
                               )}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
                               {pluralise(entry.lineCount, 'component')}
-                              {entry.totalShortage > 0 ? ` · ${formatQty(entry.totalShortage)} short in total` : ' · fully covered'}
+                              {entry.totalShortage > 0 ? ` · ${formatQty(entry.totalShortage)} 总缺料` : ' · 库存充足'}
                             </p>
                           </div>
                         </div>
                         {entry.supersededAt && (
                           <span className="text-[11px] text-muted-foreground">
-                            superseded {formatDate(entry.supersededAt)}
+                            已被替代于 {formatDate(entry.supersededAt)}
                           </span>
                         )}
                       </div>
@@ -590,7 +588,7 @@ export function OrderDetailSheet({
 
               {order.notes && (
                 <div className="rounded-md bg-muted/40 p-2.5 text-sm">
-                  <p className="mb-1 text-[11px] text-muted-foreground">Notes</p>
+                  <p className="mb-1 text-[11px] text-muted-foreground">备注</p>
                   <p className="whitespace-pre-wrap">{order.notes}</p>
                 </div>
               )}

@@ -29,7 +29,7 @@ export function LocationsPage(): React.JSX.Element {
 
   const rename = useAppMutation(({ from, to }: { from: string; to: string }) => window.api.locations.rename(from, to), {
     invalidate: [qk.itemsRoot, qk.locationSummaries, qk.itemLocations],
-    successMessage: (result) => `Moved ${pluralise(result.affected, 'item')}`,
+    successMessage: (result) => `已移动 ${pluralise(result.affected, 'item')}`,
     onSuccess: (result) => {
       if (result.ok) {
         setRenaming(null)
@@ -53,9 +53,9 @@ export function LocationsPage(): React.JSX.Element {
       <div className="p-5">
         <EmptyState
           icon={MapPinIcon}
-          title="No locations set"
-          description="Give items a Location — a shelf, bin or rack — and pick lists will group by it so the store is walked once instead of criss-crossed."
-          action={<Button onClick={() => navigate('/items')}>Go to items</Button>}
+          title="暂无库位"
+          description="为物料设置库位，拣料清单将按库位分组。"
+          action={<Button onClick={() => navigate('/items')}>前往物料</Button>}
         />
       </div>
     )
@@ -64,7 +64,7 @@ export function LocationsPage(): React.JSX.Element {
   return (
     <div className="space-y-4 p-5">
       <p className="text-xs text-muted-foreground">
-        {pluralise(locations.length, 'location')} · click one to filter the item list
+        {pluralise(locations.length, 'location')} · 点击筛选物料
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -102,16 +102,16 @@ export function LocationsPage(): React.JSX.Element {
 
               <div className="mt-2 space-y-0.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Items</span>
+                  <span className="text-muted-foreground">物料</span>
                   <span className="tabular-nums">{location.itemCount}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Units on hand</span>
+                  <span className="text-muted-foreground">现存数量</span>
                   <span className="tabular-nums">{formatQty(location.totalUnits)}</span>
                 </div>
                 {location.totalNetWeight != null && (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Net weight</span>
+                    <span className="text-muted-foreground">净重</span>
                     <span className="tabular-nums">{formatWeight(location.totalNetWeight)}</span>
                   </div>
                 )}
@@ -120,7 +120,7 @@ export function LocationsPage(): React.JSX.Element {
               {location.belowReorderCount > 0 && (
                 <Badge variant="warning" className="mt-2 h-5 gap-1 px-1.5 text-[10px]">
                   <AlertTriangleIcon className="size-3" />
-                  {location.belowReorderCount} below reorder
+                  {location.belowReorderCount} 低于补货点
                 </Badge>
               )}
             </CardContent>
@@ -131,24 +131,24 @@ export function LocationsPage(): React.JSX.Element {
       <Dialog open={!!renaming} onOpenChange={(open) => !open && setRenaming(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Rename {renaming}</DialogTitle>
+            <DialogTitle>重命名 {renaming}</DialogTitle>
             <DialogDescription>
-              Every item at this location moves to the new name. Useful for a shelf reshuffle.
+              此库位的全部物料将移至新库位。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="newLocation">New location</Label>
+            <Label htmlFor="newLocation">新建库位</Label>
             <Input id="newLocation" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRenaming(null)}>
-              Cancel
+              取消
             </Button>
             <Button
               disabled={!newName.trim() || newName === renaming || rename.isPending}
               onClick={() => renaming && rename.mutate({ from: renaming, to: newName })}
             >
-              Move items
+              移动物料
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { IssueDraftInput, IssueReason } from '@shared/issue'
+import type { PurchaseDraftInput } from '@shared/purchase'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import type { MoveReason } from '@shared/types'
 import type { MoveInput } from '@shared/api'
@@ -42,6 +44,10 @@ export function MoveFormDialog(): React.JSX.Element {
   const [referenceNo, setReferenceNo] = useState('')
   const [orderId, setOrderId] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [unitCost, setUnitCost] = useState('')
+  const [draftCreated, setDraftCreated] = useState(false)
+  const purchaseDraft = useRef<string | null>(null)
+  const issueDraft = useRef<string | null>(null)
 
   useEffect(() => {
     if (!moveFormOpen) return
@@ -53,6 +59,10 @@ export function MoveFormDialog(): React.JSX.Element {
     setQty('')
     setReferenceNo('')
     setRemarks('')
+    setUnitCost('')
+    setDraftCreated(false)
+    purchaseDraft.current = null
+    issueDraft.current = null
     setMovedAt(toDateInput(Date.now()))
   }, [moveFormOpen, moveFormDefaults])
 
@@ -79,14 +89,62 @@ export function MoveFormDialog(): React.JSX.Element {
   const create = useAppMutation((input: MoveInput) => window.api.moves.create(input), {
     invalidate: [qk.movesRoot, qk.itemsRoot, qk.stats, qk.ordersRoot, qk.plansRoot, qk.purchasing, qk.locationSummaries],
     successMessage: (result) =>
-      result.move ? `${result.move.itemCode}: ${direction === 'in' ? 'received' : 'issued'} ${formatQty(result.move.qty, result.move.itemUnit)}` : null,
+      result.move ? `${result.move.itemCode}：已${direction === 'in' ? '入库' : '出库'} ${formatQty(result.move.qty, result.move.itemUnit)}` : null,
     onSuccess: (result) => {
       if (result.ok) closeMoveForm()
     }
   })
 
+  const purchase = useAppMutation(async (input: PurchaseDraftInput) => {
+    if (!purchaseDraft.current) {
+      const draft = await window.api.purchases.createDraft(input)
+      purchaseDraft.current = draft.id
+      setDraftCreated(true)
+    }
+    return window.api.purchases.confirm(purchaseDraft.current)
+  }, {
+    invalidate: [qk.movesRoot, qk.itemsRoot, qk.stats, qk.ordersRoot, qk.plansRoot, qk.locationSummaries],
+    successMessage: '采购入库已确认',
+    onSuccess: () => closeMoveForm()
+  })
+
+  const issue = useAppMutation(async (input: IssueDraftInput) => {
+    if (!issueDraft.current) {
+      const draft = await window.api.issues.createDraft(input)
+      issueDraft.current = draft.id
+      setDraftCreated(true)
+    }
+    return window.api.issues.confirm(issueDraft.current)
+  }, {
+    invalidate: [qk.movesRoot, qk.itemsRoot, qk.stats, qk.ordersRoot, qk.plansRoot, qk.locationSummaries],
+    successMessage: '出库已确认',
+    onSuccess: () => closeMoveForm()
+  })
+
+  const isPurchase = direction === 'in' && reason === 'purchase'
+  const isOrdinaryIssue = direction === 'out'
+  const busy = create.isPending || purchase.isPending || issue.isPending
   const submit = (): void => {
-    if (!itemId || !validQty || blocked) return
+    if (!itemId || !validQty || blocked || busy) return
+    if (isPurchase) {
+      if (!unitCost.trim()) return
+      purchase.mutate({
+        documentNo: referenceNo.trim() || `RK-${crypto.randomUUID()}`,
+        businessDate: fromDateInput(movedAt) ?? Date.now(),
+        remarks,
+        lines: [{ itemId, quantity: qty.replace(/,/g, '').trim(), unitCost: unitCost.trim() }]
+      })
+      return
+    }
+    if (isOrdinaryIssue) {
+      issue.mutate({
+        documentNo: referenceNo.trim() || `CK-${crypto.randomUUID()}`,
+        businessDate: fromDateInput(movedAt) ?? Date.now(),
+        reason: reason as IssueReason, remarks,
+        lines: [{ itemId, quantity: qty.replace(/,/g, '').trim() }]
+      })
+      return
+    }
     create.mutate({
       itemId,
       direction,
@@ -103,11 +161,11 @@ export function MoveFormDialog(): React.JSX.Element {
     <Dialog open={moveFormOpen} onOpenChange={(open) => !open && closeMoveForm()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Record stock movement</DialogTitle>
-          <DialogDescription>One entry in the material log. Entries are never edited — only voided.</DialogDescription>
+          <DialogTitle>记录库存变动</DialogTitle>
+          <DialogDescription>每条流水不可直接编辑，只能冲销。</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <fieldset disabled={draftCreated || busy} className="space-y-4">
           <ToggleGroup
             type="single"
             value={direction}
@@ -116,19 +174,19 @@ export function MoveFormDialog(): React.JSX.Element {
           >
             <ToggleGroupItem value="in" className="gap-1.5">
               <ArrowDownIcon className="size-3.5" />
-              Inward
+              入库
             </ToggleGroupItem>
             <ToggleGroupItem value="out" className="gap-1.5">
               <ArrowUpIcon className="size-3.5" />
-              Outward
+              出库
             </ToggleGroupItem>
           </ToggleGroup>
 
           <div className="space-y-1.5">
-            <Label>Item</Label>
+            <Label>物料</Label>
             <Select value={itemId} onValueChange={setItemId}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose an item from the master" />
+                <SelectValue placeholder="从物料档案选择" />
               </SelectTrigger>
               <SelectContent className="max-h-72">
                 {items.map((option) => (
@@ -143,7 +201,7 @@ export function MoveFormDialog(): React.JSX.Element {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="qty">Quantity{item ? ` (${item.unit})` : ''}</Label>
+              <Label htmlFor="qty">数量{item ? ` (${item.unit})` : ''}</Label>
               <Input
                 id="qty"
                 value={qty}
@@ -154,7 +212,7 @@ export function MoveFormDialog(): React.JSX.Element {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">日期</Label>
               <Input id="date" type="date" value={movedAt} onChange={(e) => setMovedAt(e.target.value)} />
             </div>
           </div>
@@ -167,12 +225,12 @@ export function MoveFormDialog(): React.JSX.Element {
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">On hand now</span>
+                <span className="text-muted-foreground">当前现存量</span>
                 <span className="tabular-nums">{formatQty(item.currentStock, item.unit)}</span>
               </div>
               {resulting != null && (
                 <div className="mt-1 flex items-center justify-between font-medium">
-                  <span>After this entry</span>
+                  <span>记录后</span>
                   <span className={cn('tabular-nums', resulting < 0 && 'text-destructive')}>
                     {formatQty(resulting, item.unit)}
                   </span>
@@ -180,17 +238,17 @@ export function MoveFormDialog(): React.JSX.Element {
               )}
               {blocked && (
                 <p className="mt-1.5 text-xs text-destructive">
-                  This would leave negative stock. Log the receipt first, or allow negative stock in Settings.
+                  操作后库存为负，请先记录入库。
                 </p>
               )}
               {wouldGoNegative && !blocked && (
                 <p className="mt-1.5 text-xs text-amber-600">
-                  This leaves negative stock, which usually means a receipt was never logged.
+                  库存为负，请检查是否漏记入库。
                 </p>
               )}
               {item.committed > 0 && direction === 'out' && (
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  {formatQty(item.committed, item.unit)} of this is promised to open orders.
+                  {formatQty(item.committed, item.unit)} 已被未完成订单预留。
                 </p>
               )}
             </div>
@@ -198,7 +256,7 @@ export function MoveFormDialog(): React.JSX.Element {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Reason</Label>
+              <Label>原因</Label>
               <Select value={reason} onValueChange={(value) => setReason(value as MoveReason)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -213,27 +271,33 @@ export function MoveFormDialog(): React.JSX.Element {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ref">Reference no.</Label>
+              <Label htmlFor="ref">参考编号</Label>
               <Input
                 id="ref"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="Invoice, challan…"
+                placeholder="发票或送货单编号…"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          {isPurchase && (
+            <div className="space-y-1.5">
+              <Label htmlFor="purchase-cost">采购单价（元）</Label>
+              <Input id="purchase-cost" value={unitCost} onChange={e => setUnitCost(e.target.value)} inputMode="decimal" />
+            </div>
+          )}
+          {direction === 'in' && !isPurchase && <div className="space-y-1.5">
             <Label className="flex items-center gap-2">
-              Against order
-              <Badge variant="muted" className="h-4 px-1 text-[10px]">optional</Badge>
+              关联订单
+              <Badge variant="muted" className="h-4 px-1 text-[10px]">选填</Badge>
             </Label>
             <Select value={orderId || 'none'} onValueChange={(value) => setOrderId(value === 'none' ? '' : value)}>
               <SelectTrigger>
-                <SelectValue placeholder="Not linked to an order" />
+                <SelectValue placeholder="未关联订单" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Not linked to an order</SelectItem>
+                <SelectItem value="none">未关联订单</SelectItem>
                 {(ordersResult?.items ?? []).map((order) => (
                   <SelectItem key={order.id} value={order.id}>
                     {order.orderNo} — {order.fgCode} × {formatQty(order.qtyOrdered)}
@@ -242,22 +306,22 @@ export function MoveFormDialog(): React.JSX.Element {
               </SelectContent>
             </Select>
             <p className="text-[11px] text-muted-foreground">
-              Linking an issue to its order keeps that order&rsquo;s plan honest about what is left to pick.
+              关联订单后，计划会更新剩余领料量。
             </p>
-          </div>
+          </div>}
 
           <div className="space-y-1.5">
-            <Label htmlFor="remarks">Remarks</Label>
+            <Label htmlFor="remarks">备注</Label>
             <Textarea id="remarks" value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} />
           </div>
-        </div>
+        </fieldset>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={closeMoveForm} disabled={create.isPending}>
-            Cancel
+          <Button variant="ghost" onClick={closeMoveForm} disabled={busy}>
+            取消
           </Button>
-          <Button onClick={submit} disabled={!itemId || !validQty || blocked || create.isPending}>
-            Save entry
+          <Button onClick={submit} disabled={!itemId || !validQty || blocked || busy || (isPurchase && !unitCost.trim())}>
+            保存记录
           </Button>
         </DialogFooter>
       </DialogContent>

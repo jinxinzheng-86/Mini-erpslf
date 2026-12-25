@@ -64,8 +64,8 @@ export const photosRepo = {
     height?: number | null
   }): { ok: boolean; error?: string } {
     const item = queryOne<{ id: string }>('SELECT id FROM items WHERE id = ?', [input.itemId])
-    if (!item) return { ok: false, error: 'That item no longer exists' }
-    if (!input.full?.length || !input.thumb?.length) return { ok: false, error: 'That image could not be read' }
+    if (!item) return { ok: false, error: "物料已不存在" }
+    if (!input.full?.length || !input.thumb?.length) return { ok: false, error: "无法读取图片" }
 
     run(
       `INSERT INTO item_photos (item_id, mime, thumb, full, width, height, bytes, created_at)

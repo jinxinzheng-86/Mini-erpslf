@@ -42,7 +42,7 @@ export function SettingsPage(): React.JSX.Element {
 
   const createBackup = useAppMutation(() => window.api.backup.create(), {
     invalidate: [qk.backups],
-    successMessage: 'Snapshot saved'
+    successMessage: "备份已保存"
   })
 
   const restore = useAppMutation((path: string) => window.api.backup.restore(path), {
@@ -61,21 +61,21 @@ export function SettingsPage(): React.JSX.Element {
       {/* --------------------------- company --------------------------- */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Company</CardTitle>
+          <CardTitle className="text-sm">公司信息</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="company">Name</Label>
+            <Label htmlFor="company">名称</Label>
             <Input
               id="company"
               defaultValue={settings.companyName ?? ''}
               onBlur={(e) => e.target.value !== (settings.companyName ?? '') && set('companyName', e.target.value || null)}
-              placeholder="Your company name"
+              placeholder="请输入公司名称"
             />
-            <p className="text-[11px] text-muted-foreground">Appears on every printed report.</p>
+            <p className="text-[11px] text-muted-foreground">显示在每份打印报表上。</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="address">Address</Label>
+            <Label htmlFor="address">地址</Label>
             <Textarea
               id="address"
               rows={2}
@@ -91,12 +91,12 @@ export function SettingsPage(): React.JSX.Element {
       {/* --------------------------- stock rules --------------------------- */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Stock rules</CardTitle>
+          <CardTitle className="text-sm">库存规则</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <SettingRow
-            label="Block negative stock"
-            hint="Refuses an outward entry that would leave less than nothing. Turn this off only if receipts are routinely logged after the issue."
+            label="禁止负库存"
+            hint="出库后库存为负时拒绝记录。仅在经常先出库后补记入库时关闭。"
           >
             <Switch checked={settings.blockNegativeStock} onCheckedChange={(v) => set('blockNegativeStock', v)} />
           </SettingRow>
@@ -105,16 +105,16 @@ export function SettingsPage(): React.JSX.Element {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="defaultUnit">Default unit</Label>
+              <Label htmlFor="defaultUnit">默认单位</Label>
               <Input
                 id="defaultUnit"
                 defaultValue={settings.defaultUnit}
                 onBlur={(e) => e.target.value && e.target.value !== settings.defaultUnit && set('defaultUnit', e.target.value)}
               />
-              <p className="text-[11px] text-muted-foreground">Pre-filled on every new item.</p>
+              <p className="text-[11px] text-muted-foreground">新建物料时自动填入。</p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="scrap">Default scrap %</Label>
+              <Label htmlFor="scrap">默认损耗率 %</Label>
               <Input
                 id="scrap"
                 defaultValue={String(settings.defaultScrapPercent)}
@@ -124,7 +124,7 @@ export function SettingsPage(): React.JSX.Element {
                 }}
                 inputMode="decimal"
               />
-              <p className="text-[11px] text-muted-foreground">Applied to new bill-of-materials lines.</p>
+              <p className="text-[11px] text-muted-foreground">用于新建物料清单行。</p>
             </div>
           </div>
         </CardContent>
@@ -135,22 +135,21 @@ export function SettingsPage(): React.JSX.Element {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-1.5 text-sm">
             <HistoryIcon className="size-3.5" />
-            Stock as of a date
+            指定日期库存
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Because the ledger keeps a date on every entry, the register can be rewound. A spreadsheet of SUMIFS can
-            only ever show today.
+            每条流水均有日期，可查询指定日期的库存。
           </p>
           <div className="flex items-end gap-2">
             <div className="space-y-1.5">
-              <Label htmlFor="asOf">Date</Label>
+              <Label htmlFor="asOf">日期</Label>
               <Input id="asOf" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} className="w-40" />
             </div>
             {asOfDate && (
               <Button variant="ghost" size="sm" onClick={() => setAsOfDate('')}>
-                Clear
+                清除
               </Button>
             )}
           </div>
@@ -160,9 +159,9 @@ export function SettingsPage(): React.JSX.Element {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-24">Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="w-28 text-right">Stock</TableHead>
+                    <TableHead className="w-24">编码</TableHead>
+                    <TableHead>名称</TableHead>
+                    <TableHead className="w-28 text-right">库存</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -185,16 +184,16 @@ export function SettingsPage(): React.JSX.Element {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-1.5 text-sm">
             <DatabaseIcon className="size-3.5" />
-            Backups
+            数据库备份
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <SettingRow label="Automatic daily snapshot" hint="Taken once per day when the app starts.">
+          <SettingRow label="每日自动备份" hint="每天首次启动时备份一次。">
             <Switch checked={settings.autoBackupEnabled} onCheckedChange={(v) => set('autoBackupEnabled', v)} />
           </SettingRow>
 
           <div className="space-y-1.5">
-            <Label htmlFor="retention">Keep snapshots for (days)</Label>
+            <Label htmlFor="retention">备份保留天数</Label>
             <Input
               id="retention"
               className="w-24"
@@ -206,22 +205,28 @@ export function SettingsPage(): React.JSX.Element {
               inputMode="numeric"
             />
             <p className="text-[11px] text-muted-foreground">
-              The three most recent are always kept, whatever their age.
+              始终保留最近三份备份。
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="gap-1.5" onClick={() => createBackup.mutate(undefined)}>
               <SaveIcon className="size-3.5" />
-              Snapshot now
+              立即备份
+            </Button>
+            <Button size="sm" variant="outline" onClick={async () => {
+              const path = await window.api.backup.choose()
+              if (path) setRestoreTarget(path)
+            }}>
+              选择备份恢复
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void window.api.backup.revealFolder()}>
               <FolderOpenIcon className="size-3.5" />
-              Show folder
+              打开文件夹
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void window.api.backup.exportJson()}>
               <DownloadIcon className="size-3.5" />
-              Export everything as JSON
+              导出全部 JSON 数据
             </Button>
           </div>
 
@@ -237,7 +242,7 @@ export function SettingsPage(): React.JSX.Element {
                     <p className="text-[11px] text-muted-foreground">{Math.round(backup.sizeBytes / 1024)} KB</p>
                   </div>
                   <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setRestoreTarget(backup.path)}>
-                    Restore
+                    恢复
                   </Button>
                 </div>
               ))}
@@ -249,10 +254,10 @@ export function SettingsPage(): React.JSX.Element {
       {/* --------------------------- appearance + about --------------------------- */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Appearance</CardTitle>
+          <CardTitle className="text-sm">外观</CardTitle>
         </CardHeader>
         <CardContent>
-          <SettingRow label="Theme" hint="Follows the system by default.">
+          <SettingRow label="主题" hint="默认跟随系统。">
             <Select
               value={settings.theme}
               onValueChange={(value) => {
@@ -264,9 +269,9 @@ export function SettingsPage(): React.JSX.Element {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="system">System</SelectItem>
-                <SelectItem value="light">Light</SelectItem>
-                <SelectItem value="dark">Dark</SelectItem>
+                <SelectItem value="system">跟随系统</SelectItem>
+                <SelectItem value="light">浅色</SelectItem>
+                <SelectItem value="dark">深色</SelectItem>
               </SelectContent>
             </Select>
           </SettingRow>
@@ -283,10 +288,10 @@ export function SettingsPage(): React.JSX.Element {
             className="block max-w-full truncate text-left underline-offset-2 hover:underline"
             onClick={() => void window.api.app.showItemInFolder(info.dbPath)}
           >
-            Database: {info.dbPath}
+            数据库： {info.dbPath}
           </button>
           <button className="underline-offset-2 hover:underline" onClick={() => void window.api.app.revealLogs()}>
-            Show log file
+            查看日志文件
           </button>
         </div>
       )}
@@ -294,15 +299,13 @@ export function SettingsPage(): React.JSX.Element {
       <AlertDialog open={!!restoreTarget} onOpenChange={(open) => !open && setRestoreTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Restore this snapshot?</AlertDialogTitle>
+            <AlertDialogTitle>恢复此备份？</AlertDialogTitle>
             <AlertDialogDescription>
-              Everything currently in StockFlow — items, bills of materials, orders and the whole ledger — will be
-              replaced by the snapshot. The app restarts to finish. Take a snapshot of the current state first if you
-              might want it back.
+              恢复会替换当前物料、物料清单、订单和全部流水，并重启程序。如需保留当前数据，请先备份。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
@@ -310,7 +313,7 @@ export function SettingsPage(): React.JSX.Element {
                 if (restoreTarget) restore.mutate(restoreTarget)
               }}
             >
-              Restore and restart
+              恢复并重启
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -3,12 +3,14 @@
  * so the app can be opened against recognisable data. Not shipped — a developer tool.
  */
 import { join } from 'node:path'
+import { existsSync } from 'node:fs'
 import { openDatabase, closeDatabase } from '../src/main/db/connection'
 import { suppliersRepo } from '../src/main/db/suppliers'
 import { itemsRepo } from '../src/main/db/items'
 import { bomRepo } from '../src/main/db/bom'
 import { ordersRepo } from '../src/main/db/orders'
-import { movesRepo } from '../src/main/db/moves'
+import { inventoryCostRepo } from '../src/main/db/inventory-cost'
+import { purchaseService } from '../src/main/services/purchase'
 import { settingsRepo } from '../src/main/db/settings'
 import { itemSuppliersRepo } from '../src/main/db/item-suppliers'
 import { packingBoxesRepo } from '../src/main/db/packing-boxes'
@@ -16,6 +18,7 @@ import { planOrder } from '../src/main/services/planning'
 
 const userData = process.argv[2]
 if (!userData) throw new Error('usage: seed-demo <userDataPath>')
+if (existsSync(join(userData, 'data', 'stockflow.db'))) throw new Error('Use a new demo directory; existing databases are never seeded')
 openDatabase(userData)
 
 settingsRepo.update({
@@ -95,7 +98,13 @@ itemsRepo.create({
 })
 
 // The workbook's Material_Log: one inward on RM-01.
-movesRepo.create({ itemId: rm['RM-01']!, direction: 'in', qty: 1, reason: 'purchase', referenceNo: 'INV-1' })
+// Demo-only valuation, explicitly illustrative. This script is for a fresh demo database.
+inventoryCostRepo.initialize({ itemId: rm['RM-01']!, quantity: '10', value: '100', basis: 'Illustrative demo opening valuation' })
+const demoReceipt = purchaseService.createDraft({
+  documentNo: 'INV-1', businessDate: Date.now(),
+  lines: [{ itemId: rm['RM-01']!, quantity: '1', unitCost: '10' }]
+})
+purchaseService.confirm(demoReceipt.id)
 
 const { order: o55 } = ordersRepo.create({
   orderNo: '55', orderDate: Date.UTC(2025, 9, 25), fgItemId: fg.id, qtyOrdered: 2,

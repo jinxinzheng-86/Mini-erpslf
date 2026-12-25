@@ -17,23 +17,30 @@ import { useUiStore } from '@/store/ui'
 import { formatQty, formatWeight, pluralise } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+function costText(value: number | null | undefined, decimals: number): string {
+  if (value == null) return '—'
+  const n = BigInt(value)
+  const scale = 10n ** BigInt(decimals)
+  return `¥${n / scale}.${(n % scale).toString().padStart(decimals, '0')}`
+}
+
 const STOCK_FILTERS = [
-  { value: 'all', label: 'All stock' },
-  { value: 'below_reorder', label: 'Below reorder' },
+  { value: 'all', label: "全部库存" },
+  { value: 'below_reorder', label: "低于补货点" },
   { value: 'negative', label: 'Negative' },
   { value: 'zero', label: 'Zero' },
-  { value: 'in_stock', label: 'In stock' },
-  { value: 'no_reorder_level', label: 'No reorder level' }
+  { value: 'in_stock', label: "有库存" },
+  { value: 'no_reorder_level', label: "未设补货点" }
 ] as const
 
 const SORTS = [
-  { value: 'code', label: 'Code' },
-  { value: 'name', label: 'Name' },
-  { value: 'stock_asc', label: 'Least stock' },
-  { value: 'stock_desc', label: 'Most stock' },
-  { value: 'shortfall', label: 'Furthest below reorder' },
-  { value: 'recent', label: 'Recently changed' },
-  { value: 'location', label: 'Shelf order' }
+  { value: 'code', label: "编码" },
+  { value: 'name', label: "名称" },
+  { value: 'stock_asc', label: "库存最少" },
+  { value: 'stock_desc', label: "库存最多" },
+  { value: 'shortfall', label: "低于补货点最多" },
+  { value: 'recent', label: "最近变更" },
+  { value: 'location', label: "货架顺序" }
 ] as const
 
 /**
@@ -72,7 +79,7 @@ export function ItemsPage(): React.JSX.Element {
             ref={searchRef}
             value={itemFilters.search ?? ''}
             onChange={(e) => setItemFilters({ search: e.target.value })}
-            placeholder="Search code, name, location, notes…"
+            placeholder="搜索编码、名称、库位、备注…"
             className="h-8 pl-8"
           />
         </div>
@@ -85,7 +92,7 @@ export function ItemsPage(): React.JSX.Element {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
+            <SelectItem value="all">全部类型</SelectItem>
             {ITEM_TYPES.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
@@ -115,10 +122,10 @@ export function ItemsPage(): React.JSX.Element {
           onValueChange={(value) => setItemFilters({ supplierIds: value === 'all' ? [] : [value] })}
         >
           <SelectTrigger className="h-8 w-36">
-            <SelectValue placeholder="Supplier" />
+            <SelectValue placeholder="供应商" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Any supplier</SelectItem>
+            <SelectItem value="all">所有供应商</SelectItem>
             {(suppliers ?? []).map((supplier) => (
               <SelectItem key={supplier.id} value={supplier.id}>
                 {supplier.name}
@@ -132,10 +139,10 @@ export function ItemsPage(): React.JSX.Element {
           onValueChange={(value) => setItemFilters({ locations: value === 'all' ? [] : [value] })}
         >
           <SelectTrigger className="h-8 w-32">
-            <SelectValue placeholder="Location" />
+            <SelectValue placeholder="库位" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Any location</SelectItem>
+            <SelectItem value="all">所有库位</SelectItem>
             {(locations ?? []).map((location) => (
               <SelectItem key={location} value={location}>
                 {location}
@@ -151,7 +158,7 @@ export function ItemsPage(): React.JSX.Element {
           <SelectContent>
             {SORTS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                Sort: {option.label}
+                排序： {option.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -160,7 +167,7 @@ export function ItemsPage(): React.JSX.Element {
         {filtered && (
           <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={resetItemFilters}>
             <XIcon className="size-3" />
-            Clear
+            清除
           </Button>
         )}
 
@@ -171,7 +178,7 @@ export function ItemsPage(): React.JSX.Element {
           onClick={() => void window.api.items.exportCsv()}
         >
           <DownloadIcon className="size-3.5" />
-          Export
+          导出
         </Button>
       </div>
 
@@ -184,7 +191,7 @@ export function ItemsPage(): React.JSX.Element {
           className="underline-offset-2 hover:underline"
           onClick={() => setItemFilters({ scope: itemFilters.scope === 'archived' ? 'active' : 'archived' })}
         >
-          {itemFilters.scope === 'archived' ? 'Show active' : 'Show archived'}
+          {itemFilters.scope === 'archived' ? "显示启用" : "显示归档"}
         </button>
       </div>
 
@@ -198,19 +205,19 @@ export function ItemsPage(): React.JSX.Element {
         ) : items.length === 0 ? (
           <EmptyState
             icon={BoxesIcon}
-            title={filtered ? 'Nothing matches those filters' : 'No items yet'}
+            title={filtered ? "没有符合筛选条件的记录" : "暂无物料"}
             description={
               filtered
-                ? 'Try clearing a filter, or widen the search.'
-                : 'Add your raw materials and finished goods to get started.'
+                ? "请清除筛选或扩大搜索范围。"
+                : "请先添加原材料和成品。"
             }
             action={
               filtered ? (
                 <Button variant="outline" onClick={resetItemFilters}>
-                  Clear filters
+                  清除筛选
                 </Button>
               ) : (
-                <Button onClick={() => openItemForm()}>Add an item</Button>
+                <Button onClick={() => openItemForm()}>添加物料</Button>
               )
             }
           />
@@ -219,15 +226,17 @@ export function ItemsPage(): React.JSX.Element {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10" />
-                <TableHead className="w-28">Code</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="w-14">Type</TableHead>
-                <TableHead className="w-36 text-right">Stock</TableHead>
-                <TableHead className="w-20 text-right">Reorder</TableHead>
-                <TableHead className="w-28">Location</TableHead>
-                <TableHead className="w-36">Supplier</TableHead>
-                <TableHead className="w-24 text-right">Net wt.</TableHead>
-                <TableHead className="w-16 text-right">Per box</TableHead>
+                <TableHead className="w-28">编码</TableHead>
+                <TableHead>名称</TableHead>
+                <TableHead className="w-14">类型</TableHead>
+                <TableHead className="w-36 text-right">库存</TableHead>
+                <TableHead className="text-right">平均成本</TableHead>
+                <TableHead className="text-right">库存金额</TableHead>
+                <TableHead className="w-20 text-right">补货</TableHead>
+                <TableHead className="w-28">库位</TableHead>
+                <TableHead className="w-36">供应商</TableHead>
+                <TableHead className="w-24 text-right">净重</TableHead>
+                <TableHead className="w-16 text-right">每箱</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -248,7 +257,7 @@ export function ItemsPage(): React.JSX.Element {
                     {item.name}
                     {item.archivedAt && (
                       <Badge variant="muted" className="ml-2 h-4 px-1 text-[10px]">
-                        archived
+                        已归档
                       </Badge>
                     )}
                   </TableCell>
@@ -264,6 +273,12 @@ export function ItemsPage(): React.JSX.Element {
                       reorderLevel={item.reorderLevel}
                       belowReorder={item.belowReorder}
                     />
+                  </TableCell>
+                  <TableCell className="text-right text-xs tabular-nums">
+                    {item.costStatus === 'pending' ? '待初始化' : costText(item.averageCostMicros, 6)}
+                  </TableCell>
+                  <TableCell className="text-right text-xs tabular-nums">
+                    {item.costStatus === 'pending' ? '待初始化' : costText(item.inventoryValueMinor, 2)}
                   </TableCell>
                   <TableCell className="text-right text-xs tabular-nums text-muted-foreground">
                     {item.reorderLevel > 0 ? formatQty(item.reorderLevel) : '—'}
@@ -290,14 +305,13 @@ export function ItemsPage(): React.JSX.Element {
                               </Badge>
                             </TooltipTrigger>
                             <TooltipContent className="text-xs">
-                              {item.supplierCount - 1} alternative source
-                              {item.supplierCount === 2 ? '' : 's'} recorded
+                              已记录 {item.supplierCount - 1} 家备选供应商
                             </TooltipContent>
                           </Tooltip>
                         )}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground/50">none</span>
+                      <span className="text-muted-foreground/50">无</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right text-xs tabular-nums text-muted-foreground">
@@ -319,7 +333,7 @@ export function ItemsPage(): React.JSX.Element {
                             <ArrowDownUpIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Record a movement</TooltipContent>
+                        <TooltipContent>记录库存变动</TooltipContent>
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -327,7 +341,7 @@ export function ItemsPage(): React.JSX.Element {
                             <PencilIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
+                        <TooltipContent>编辑</TooltipContent>
                       </Tooltip>
                     </div>
                   </TableCell>

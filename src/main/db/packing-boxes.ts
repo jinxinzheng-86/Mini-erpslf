@@ -90,7 +90,7 @@ export const packingBoxesRepo = {
 
   create(input: BoxInput): { ok: boolean; box: PackingBox | null; error?: string } {
     const label = input.label.trim() || describeDimensions(input) || ''
-    if (!label) return { ok: false, box: null, error: 'Give the box a name, or its dimensions' }
+    if (!label) return { ok: false, box: null, error: "请填写包装箱名称或尺寸" }
 
     const existing = packingBoxesRepo.byLabel(label)
     if (existing) return { ok: false, box: existing, error: `"${label}" is already on the list` }
@@ -119,7 +119,7 @@ export const packingBoxesRepo = {
 
   update(id: string, patch: Partial<BoxInput> & { archived?: boolean }): { ok: boolean; error?: string } {
     const current = packingBoxesRepo.get(id)
-    if (!current) return { ok: false, error: 'That box is not on the list' }
+    if (!current) return { ok: false, error: "包装箱不在列表中" }
 
     const sets: string[] = []
     const params: unknown[] = []
@@ -130,7 +130,7 @@ export const packingBoxesRepo = {
 
     if (patch.label !== undefined) {
       const label = patch.label.trim()
-      if (!label) return { ok: false, error: 'A box needs a name' }
+      if (!label) return { ok: false, error: "请填写包装箱名称" }
       const clash = packingBoxesRepo.byLabel(label)
       if (clash && clash.id !== id) return { ok: false, error: `"${label}" is already on the list` }
       push('label', label)
@@ -165,7 +165,7 @@ export const packingBoxesRepo = {
    */
   remove(id: string): { ok: boolean; error?: string } {
     const box = packingBoxesRepo.get(id)
-    if (!box) return { ok: false, error: 'That box is not on the list' }
+    if (!box) return { ok: false, error: "包装箱不在列表中" }
     if (box.itemCount > 0) {
       return {
         ok: false,

@@ -55,12 +55,12 @@ export function CommandPalette(): React.JSX.Element {
 
   return (
     <CommandDialog open={paletteOpen} onOpenChange={(open) => (open ? openPalette() : closePalette())}>
-      <CommandInput placeholder="Search items and orders, or jump to a page…" value={search} onValueChange={setSearch} />
+      <CommandInput placeholder="搜索物料、订单或跳转页面…" value={search} onValueChange={setSearch} />
       <CommandList>
-        <CommandEmpty>Nothing found.</CommandEmpty>
+        <CommandEmpty>未找到结果。</CommandEmpty>
 
         {!!itemsResult?.items.length && (
-          <CommandGroup heading="Items">
+          <CommandGroup heading="物料">
             {itemsResult.items.map((item) => (
               <CommandItem
                 key={item.id}
@@ -82,7 +82,7 @@ export function CommandPalette(): React.JSX.Element {
         )}
 
         {!!ordersResult?.items.length && (
-          <CommandGroup heading="Orders">
+          <CommandGroup heading="订单">
             {ordersResult.items.map((order) => (
               <CommandItem
                 key={order.id}
@@ -101,31 +101,31 @@ export function CommandPalette(): React.JSX.Element {
 
         <CommandSeparator />
 
-        <CommandGroup heading="Create">
+        <CommandGroup heading="创建">
           <CommandItem value="new item" onSelect={() => run(() => openItemForm())}>
             <PlusIcon className="size-3.5" />
-            New item
+            新建物料
           </CommandItem>
           <CommandItem value="new order" onSelect={() => run(() => openOrderForm())}>
             <PlusIcon className="size-3.5" />
-            New order
+            新建订单
           </CommandItem>
           <CommandItem value="record movement stock" onSelect={() => run(() => openMoveForm())}>
             <ArrowDownUpIcon className="size-3.5" />
-            Record stock movement
+            记录库存变动
           </CommandItem>
         </CommandGroup>
 
-        <CommandGroup heading="Go to">
+        <CommandGroup heading="前往">
           {[
-            { label: 'Items', to: '/items', icon: BoxesIcon },
-            { label: 'Bill of Materials', to: '/bom', icon: FactoryIcon },
-            { label: 'Orders', to: '/orders', icon: ClipboardListIcon },
-            { label: 'Material Log', to: '/ledger', icon: ScrollTextIcon },
-            { label: 'Purchasing', to: '/purchasing', icon: ShoppingCartIcon },
-            { label: 'Locations', to: '/locations', icon: MapPinIcon },
-            { label: 'Suppliers', to: '/suppliers', icon: TruckIcon },
-            { label: 'Settings', to: '/settings', icon: SettingsIcon }
+            { label: "物料", to: '/items', icon: BoxesIcon },
+            { label: "物料清单", to: '/bom', icon: FactoryIcon },
+            { label: "订单", to: '/orders', icon: ClipboardListIcon },
+            { label: "库存流水", to: '/ledger', icon: ScrollTextIcon },
+            { label: "采购计划", to: '/purchasing', icon: ShoppingCartIcon },
+            { label: "库位", to: '/locations', icon: MapPinIcon },
+            { label: "供应商", to: '/suppliers', icon: TruckIcon },
+            { label: "设置", to: '/settings', icon: SettingsIcon }
           ].map((page) => (
             <CommandItem key={page.to} value={`go ${page.label}`} onSelect={() => run(() => navigate(page.to))}>
               <page.icon className="size-3.5" />

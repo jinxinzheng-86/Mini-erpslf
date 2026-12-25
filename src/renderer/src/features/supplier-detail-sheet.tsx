@@ -73,7 +73,7 @@ export function SupplierDetailSheet({
                 {detail.supplier.leadTimeDays != null && (
                   <span className="inline-flex items-center gap-1">
                     <CalendarClockIcon className="size-3" />
-                    {pluralise(detail.supplier.leadTimeDays, 'day')} lead time
+                    {pluralise(detail.supplier.leadTimeDays, 'day')} 交货周期
                   </span>
                 )}
               </div>
@@ -83,15 +83,15 @@ export function SupplierDetailSheet({
               {/* --- the three numbers that matter about a supplier --- */}
               <div className="grid grid-cols-3 gap-3 rounded-lg border p-3 text-center">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Parts they sell</p>
+                  <p className="text-[11px] text-muted-foreground">供应物料</p>
                   <p className="text-xl font-semibold tabular-nums">{detail.parts.length}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Preferred source for</p>
+                  <p className="text-[11px] text-muted-foreground">首选供应商对应物料</p>
                   <p className="text-xl font-semibold tabular-nums">{detail.preferredCount}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Outstanding lines</p>
+                  <p className="text-[11px] text-muted-foreground">待处理行</p>
                   <p
                     className={cn(
                       'text-xl font-semibold tabular-nums',
@@ -106,7 +106,7 @@ export function SupplierDetailSheet({
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openSupplierForm(detail.supplier.id)}>
                   <PencilIcon className="size-3.5" />
-                  Edit supplier
+                  编辑供应商
                 </Button>
                 {detail.parts.length > 0 && (
                   <Button
@@ -116,7 +116,7 @@ export function SupplierDetailSheet({
                     onClick={() => void window.api.suppliers.exportPartsCsv(detail.supplier.id)}
                   >
                     <DownloadIcon className="size-3.5" />
-                    Export parts list
+                    导出物料清单
                   </Button>
                 )}
               </div>
@@ -133,13 +133,13 @@ export function SupplierDetailSheet({
               <Tabs defaultValue="parts">
                 <TabsList className="w-full">
                   <TabsTrigger value="parts" className="flex-1 text-xs">
-                    Parts ({detail.parts.length})
+                    物料（{detail.parts.length})
                   </TabsTrigger>
                   <TabsTrigger value="outstanding" className="flex-1 text-xs">
-                    To order ({detail.outstanding.length})
+                    待订购（{detail.outstanding.length})
                   </TabsTrigger>
                   <TabsTrigger value="receipts" className="flex-1 text-xs">
-                    Receipts ({detail.recentReceipts.length})
+                    入库记录（{detail.recentReceipts.length})
                   </TabsTrigger>
                 </TabsList>
 
@@ -147,27 +147,27 @@ export function SupplierDetailSheet({
                 <TabsContent value="parts" className="mt-3">
                   {detail.parts.length === 0 ? (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                      No parts are linked to this supplier yet. Add them from an item&rsquo;s Suppliers section.
+                      此供应商尚未关联物料，请在物料的供应商区域添加。
                     </p>
                   ) : (
                     <>
                       {detail.belowReorderCount > 0 && (
                         <p className="mb-2 flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-xs text-amber-600">
                           <AlertTriangleIcon className="size-3.5" />
-                          {pluralise(detail.belowReorderCount, 'part')} from this supplier{' '}
-                          {detail.belowReorderCount === 1 ? 'is' : 'are'} at or below its reorder level
+                          {pluralise(detail.belowReorderCount, 'part')} 由此供应商供应{' '}
+                          {detail.belowReorderCount === 1 ? 'is' : 'are'} 低于或达到补货点
                         </p>
                       )}
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-24">Code</TableHead>
-                            <TableHead>Part</TableHead>
-                            <TableHead className="w-12">Type</TableHead>
-                            <TableHead className="w-24">Their SKU</TableHead>
-                            <TableHead className="w-20 text-right">Price</TableHead>
-                            <TableHead className="w-24 text-right">Free stock</TableHead>
-                            <TableHead className="w-20">Source</TableHead>
+                            <TableHead className="w-24">编码</TableHead>
+                            <TableHead>物料</TableHead>
+                            <TableHead className="w-12">类型</TableHead>
+                            <TableHead className="w-24">供应商货号</TableHead>
+                            <TableHead className="w-20 text-right">价格</TableHead>
+                            <TableHead className="w-24 text-right">可用库存</TableHead>
+                            <TableHead className="w-20">来源</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -217,11 +217,10 @@ export function SupplierDetailSheet({
                                 ) : (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span className="text-[11px] text-muted-foreground">alternative</span>
+                                      <span className="text-[11px] text-muted-foreground">备选</span>
                                     </TooltipTrigger>
                                     <TooltipContent className="max-w-64 text-xs">
-                                      Another supplier is the preferred source for this part, so its shortages are
-                                      grouped under them.
+                                      另一家是首选供应商，缺料将归入其采购清单。
                                     </TooltipContent>
                                   </Tooltip>
                                 )}
@@ -238,24 +237,24 @@ export function SupplierDetailSheet({
                 <TabsContent value="outstanding" className="mt-3">
                   {detail.outstanding.length === 0 ? (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                      Nothing outstanding — every part this supplier is the preferred source for is covered by stock.
+                      该供应商负责的物料库存充足。
                     </p>
                   ) : (
                     <>
                       {detail.outstandingValue != null && (
                         <p className="mb-2 text-xs text-muted-foreground">
-                          Roughly <span className="font-medium text-foreground">{detail.outstandingValue.toLocaleString()}</span>{' '}
-                          at the prices recorded here.
+                          约 <span className="font-medium text-foreground">{detail.outstandingValue.toLocaleString()}</span>{' '}
+                          按已录入价格估算。
                         </p>
                       )}
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-24">Code</TableHead>
-                            <TableHead>Part</TableHead>
-                            <TableHead className="w-24 text-right">Qty short</TableHead>
-                            <TableHead className="w-28">Order by</TableHead>
-                            <TableHead>For orders</TableHead>
+                            <TableHead className="w-24">编码</TableHead>
+                            <TableHead>物料</TableHead>
+                            <TableHead className="w-24 text-right">缺少数量</TableHead>
+                            <TableHead className="w-28">最晚订货日</TableHead>
+                            <TableHead>关联订单</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -302,7 +301,7 @@ export function SupplierDetailSheet({
                 <TabsContent value="receipts" className="mt-3 space-y-1.5">
                   {detail.recentReceipts.length === 0 ? (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                      No purchase receipts logged for this supplier&rsquo;s parts yet.
+                      此供应商的物料暂无采购入库记录。
                     </p>
                   ) : (
                     detail.recentReceipts.map((receipt) => (
@@ -317,7 +316,7 @@ export function SupplierDetailSheet({
                           </span>
                           <p className="text-[11px] text-muted-foreground">
                             {formatDate(receipt.movedAt)}
-                            {receipt.referenceNo ? ` · ref ${receipt.referenceNo}` : ''}
+                            {receipt.referenceNo ? ` · 参考编号 ${receipt.referenceNo}` : ''}
                           </p>
                         </div>
                         <span className="shrink-0 font-medium tabular-nums text-emerald-500">
@@ -331,7 +330,7 @@ export function SupplierDetailSheet({
 
               {detail.supplier.notes && (
                 <div className="rounded-md bg-muted/40 p-2.5 text-sm">
-                  <p className="mb-1 text-[11px] text-muted-foreground">Notes</p>
+                  <p className="mb-1 text-[11px] text-muted-foreground">备注</p>
                   <p className="whitespace-pre-wrap">{detail.supplier.notes}</p>
                 </div>
               )}

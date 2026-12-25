@@ -60,7 +60,7 @@ export const suppliersRepo = {
 
   create(input: Partial<Supplier> & { name: string }): Supplier {
     const name = input.name.trim()
-    if (!name) throw new Error('A supplier name is required')
+    if (!name) throw new Error("请填写供应商名称")
     const existing = suppliersRepo.byName(name)
     if (existing) return existing
 
@@ -115,7 +115,7 @@ export const suppliersRepo = {
 
     if (patch.name !== undefined) {
       const name = patch.name.trim()
-      if (!name) throw new Error('A supplier name is required')
+      if (!name) throw new Error("请填写供应商名称")
       const clash = suppliersRepo.byName(name)
       if (clash && clash.id !== id) throw new Error(`A supplier named "${name}" already exists`)
       push('name', name)
@@ -248,7 +248,7 @@ export const suppliersRepo = {
    * say what happened.
    */
   remove(id: string): { ok: boolean; error?: string } {
-    if (!suppliersRepo.get(id)) return { ok: false, error: 'Supplier not found' }
+    if (!suppliersRepo.get(id)) return { ok: false, error: "供应商不存在" }
     run('DELETE FROM suppliers WHERE id = ?', [id])
     return { ok: true }
   }

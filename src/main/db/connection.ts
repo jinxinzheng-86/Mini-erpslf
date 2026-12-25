@@ -27,7 +27,7 @@ export function bind(values: unknown[]): SqlValue[] {
 }
 
 export function getDb(): DatabaseSync {
-  if (!db) throw new Error('Database not initialised — call openDatabase() first')
+  if (!db) throw new Error("数据库尚未打开")
   return db
 }
 

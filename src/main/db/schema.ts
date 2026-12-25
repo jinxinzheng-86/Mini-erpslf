@@ -426,4 +426,185 @@ migrations.push({
   }
 })
 
+// Cost amounts are stored in minor currency units. Existing ledger rows remain unknown.
+migrations.push({
+  version: 4,
+  name: 'inventory-cost-foundation',
+  up: (db) => {
+    db.exec(`
+      ALTER TABLE stock_moves ADD COLUMN unit_cost_micros INTEGER CHECK (unit_cost_micros IS NULL OR (typeof(unit_cost_micros) = 'integer' AND unit_cost_micros BETWEEN 0 AND 9007199254740991));
+      ALTER TABLE stock_moves ADD COLUMN amount_minor INTEGER CHECK (amount_minor IS NULL OR (typeof(amount_minor) = 'integer' AND amount_minor BETWEEN 0 AND 9007199254740991));
+      ALTER TABLE stock_moves ADD COLUMN cost_status TEXT NOT NULL DEFAULT 'unknown'
+        CHECK (cost_status IN ('unknown','known'));
+      ALTER TABLE stock_moves ADD COLUMN reversal_of_id TEXT REFERENCES stock_moves(id);
+      CREATE INDEX idx_moves_reversal ON stock_moves(reversal_of_id);
+      CREATE TABLE item_cost_balances (
+        item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+        quantity_scaled INTEGER,
+        value_minor INTEGER,
+        cost_status TEXT NOT NULL CHECK (cost_status IN ('pending','ready')),
+        updated_at INTEGER NOT NULL,
+        CHECK ((cost_status = 'pending' AND quantity_scaled IS NULL AND value_minor IS NULL)
+          OR (cost_status = 'ready' AND quantity_scaled >= 0 AND value_minor >= 0
+              AND quantity_scaled IS NOT NULL AND value_minor IS NOT NULL
+              AND typeof(quantity_scaled) = 'integer' AND typeof(value_minor) = 'integer'
+              AND quantity_scaled <= 9007199254740991 AND value_minor <= 9007199254740991
+              AND (quantity_scaled > 0 OR value_minor = 0)))
+      );
+      CREATE TABLE cost_initializations (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+        quantity_scaled INTEGER NOT NULL CHECK (typeof(quantity_scaled) = 'integer' AND quantity_scaled BETWEEN 0 AND 9007199254740991),
+        value_minor INTEGER NOT NULL CHECK (typeof(value_minor) = 'integer' AND value_minor BETWEEN 0 AND 9007199254740991),
+        basis TEXT NOT NULL CHECK (length(trim(basis)) > 0),
+        confirmed_at INTEGER NOT NULL,
+        CHECK (quantity_scaled > 0 OR value_minor = 0)
+      );
+      CREATE INDEX idx_cost_init_item ON cost_initializations(item_id, confirmed_at);
+      CREATE TRIGGER cost_init_no_update BEFORE UPDATE ON cost_initializations
+        BEGIN SELECT RAISE(ABORT, 'Cost initialization is immutable'); END;
+      CREATE TRIGGER cost_init_no_delete BEFORE DELETE ON cost_initializations
+        BEGIN SELECT RAISE(ABORT, 'Cost initialization is immutable'); END;
+      INSERT INTO item_cost_balances (item_id, quantity_scaled, value_minor, cost_status, updated_at)
+        SELECT item_id, CASE WHEN current_stock = 0 THEN 0 END,
+          CASE WHEN current_stock = 0 THEN 0 END,
+          CASE WHEN current_stock = 0 THEN 'ready' ELSE 'pending' END,
+          CAST(strftime('%s','now') AS INTEGER) * 1000 FROM item_stock;
+      CREATE TRIGGER cost_item_insert AFTER INSERT ON items BEGIN
+        INSERT INTO item_cost_balances VALUES (NEW.id,
+          CASE WHEN NEW.opening_stock = 0 THEN 0 END, CASE WHEN NEW.opening_stock = 0 THEN 0 END,
+          CASE WHEN NEW.opening_stock = 0 THEN 'ready' ELSE 'pending' END, NEW.updated_at);
+      END;
+      CREATE TRIGGER cost_opening_changed AFTER UPDATE OF opening_stock ON items
+        WHEN OLD.opening_stock != NEW.opening_stock BEGIN
+        UPDATE item_cost_balances SET quantity_scaled = NULL, value_minor = NULL,
+          cost_status = 'pending', updated_at = NEW.updated_at WHERE item_id = NEW.id;
+      END;
+      CREATE TRIGGER cost_move_insert AFTER INSERT ON stock_moves BEGIN
+        UPDATE item_cost_balances SET quantity_scaled = NULL, value_minor = NULL,
+          cost_status = 'pending', updated_at = NEW.created_at WHERE item_id = NEW.item_id;
+      END;
+      CREATE TRIGGER cost_move_update AFTER UPDATE ON stock_moves BEGIN
+        UPDATE item_cost_balances SET quantity_scaled = NULL, value_minor = NULL,
+          cost_status = 'pending', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+          WHERE item_id IN (OLD.item_id, NEW.item_id);
+      END;
+      CREATE TRIGGER cost_move_delete AFTER DELETE ON stock_moves BEGIN
+        UPDATE item_cost_balances SET quantity_scaled = NULL, value_minor = NULL,
+          cost_status = 'pending', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+          WHERE item_id = OLD.item_id;
+      END;
+    `)
+  }
+})
+
+migrations.push({
+  version: 5,
+  name: 'purchase-receipts',
+  up: (db) => {
+    db.exec(`
+      CREATE TABLE purchase_receipts (
+        id TEXT PRIMARY KEY,
+        document_no TEXT NOT NULL UNIQUE,
+        business_date INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('draft','confirmed')),
+        remarks TEXT,
+        created_at INTEGER NOT NULL,
+        confirmed_at INTEGER
+      );
+      CREATE TABLE purchase_receipt_lines (
+        id TEXT PRIMARY KEY,
+        receipt_id TEXT NOT NULL REFERENCES purchase_receipts(id) ON DELETE RESTRICT,
+        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+        quantity_scaled INTEGER NOT NULL CHECK (typeof(quantity_scaled) = 'integer' AND quantity_scaled BETWEEN 1 AND 9007199254740991),
+        unit_cost_micros INTEGER NOT NULL CHECK (typeof(unit_cost_micros) = 'integer' AND unit_cost_micros BETWEEN 0 AND 9007199254740991),
+        amount_minor INTEGER NOT NULL CHECK (typeof(amount_minor) = 'integer' AND amount_minor BETWEEN 0 AND 9007199254740991),
+        move_id TEXT UNIQUE REFERENCES stock_moves(id) ON DELETE RESTRICT,
+        before_quantity_scaled INTEGER,
+        before_value_minor INTEGER,
+        after_quantity_scaled INTEGER,
+        after_value_minor INTEGER,
+        after_average_micros INTEGER,
+        UNIQUE(receipt_id, item_id)
+      );
+      CREATE INDEX idx_purchase_lines_receipt ON purchase_receipt_lines(receipt_id);
+      CREATE TRIGGER confirmed_receipt_immutable BEFORE UPDATE ON purchase_receipts
+        WHEN OLD.status = 'confirmed' BEGIN SELECT RAISE(ABORT, 'Confirmed receipt is immutable'); END;
+      CREATE TRIGGER confirmed_receipt_no_delete BEFORE DELETE ON purchase_receipts
+        WHEN OLD.status = 'confirmed' BEGIN SELECT RAISE(ABORT, 'Confirmed receipt is immutable'); END;
+      CREATE TRIGGER confirmed_line_no_update BEFORE UPDATE ON purchase_receipt_lines
+        WHEN (SELECT status FROM purchase_receipts WHERE id = OLD.receipt_id) = 'confirmed'
+          OR (SELECT status FROM purchase_receipts WHERE id = NEW.receipt_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed receipt line is immutable'); END;
+      CREATE TRIGGER confirmed_line_no_delete BEFORE DELETE ON purchase_receipt_lines
+        WHEN (SELECT status FROM purchase_receipts WHERE id = OLD.receipt_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed receipt line is immutable'); END;
+      CREATE TRIGGER confirmed_line_no_insert BEFORE INSERT ON purchase_receipt_lines
+        WHEN (SELECT status FROM purchase_receipts WHERE id = NEW.receipt_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed receipt line is immutable'); END;
+      CREATE TRIGGER costed_purchase_move_no_update BEFORE UPDATE ON stock_moves
+        WHEN OLD.cost_status = 'known' AND OLD.reason = 'purchase'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed purchase requires reversal'); END;
+      CREATE TRIGGER costed_purchase_move_no_delete BEFORE DELETE ON stock_moves
+        WHEN OLD.cost_status = 'known' AND OLD.reason = 'purchase'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed purchase requires reversal'); END;
+    `)
+  }
+})
+
+migrations.push({
+  version: 6,
+  name: 'ordinary-issues-and-cost-reversals',
+  up: (db) => {
+    db.exec(`
+      CREATE TABLE issue_documents (
+        id TEXT PRIMARY KEY, document_no TEXT NOT NULL UNIQUE, business_date INTEGER NOT NULL,
+        reason TEXT NOT NULL CHECK (reason IN ('sale','issue','other','adjustment','return')),
+        status TEXT NOT NULL CHECK (status IN ('draft','confirmed')), remarks TEXT,
+        created_at INTEGER NOT NULL, confirmed_at INTEGER
+      );
+      CREATE TABLE issue_document_lines (
+        id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES issue_documents(id),
+        item_id TEXT NOT NULL REFERENCES items(id),
+        quantity_scaled INTEGER NOT NULL CHECK (typeof(quantity_scaled) = 'integer' AND quantity_scaled BETWEEN 1 AND 9007199254740991),
+        move_id TEXT UNIQUE REFERENCES stock_moves(id),
+        amount_minor INTEGER, unit_cost_micros INTEGER,
+        before_quantity_scaled INTEGER, before_value_minor INTEGER,
+        after_quantity_scaled INTEGER, after_value_minor INTEGER, after_average_micros INTEGER,
+        UNIQUE(document_id, item_id)
+      );
+      CREATE TABLE inventory_reversals (
+        id TEXT PRIMARY KEY, original_move_id TEXT NOT NULL UNIQUE REFERENCES stock_moves(id),
+        reversal_move_id TEXT NOT NULL UNIQUE REFERENCES stock_moves(id),
+        reason TEXT NOT NULL CHECK (length(trim(reason)) > 0), confirmed_at INTEGER NOT NULL,
+        before_quantity_scaled INTEGER NOT NULL, before_value_minor INTEGER NOT NULL,
+        after_quantity_scaled INTEGER NOT NULL, after_value_minor INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX idx_move_single_reversal ON stock_moves(reversal_of_id) WHERE reversal_of_id IS NOT NULL;
+      CREATE TRIGGER confirmed_issue_no_update BEFORE UPDATE ON issue_documents
+        WHEN OLD.status = 'confirmed' BEGIN SELECT RAISE(ABORT, 'Confirmed issue is immutable'); END;
+      CREATE TRIGGER confirmed_issue_no_delete BEFORE DELETE ON issue_documents
+        WHEN OLD.status = 'confirmed' BEGIN SELECT RAISE(ABORT, 'Confirmed issue is immutable'); END;
+      CREATE TRIGGER confirmed_issue_line_no_update BEFORE UPDATE ON issue_document_lines
+        WHEN (SELECT status FROM issue_documents WHERE id = OLD.document_id) = 'confirmed'
+          OR (SELECT status FROM issue_documents WHERE id = NEW.document_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed issue line is immutable'); END;
+      CREATE TRIGGER confirmed_issue_line_no_delete BEFORE DELETE ON issue_document_lines
+        WHEN (SELECT status FROM issue_documents WHERE id = OLD.document_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed issue line is immutable'); END;
+      CREATE TRIGGER confirmed_issue_line_no_insert BEFORE INSERT ON issue_document_lines
+        WHEN (SELECT status FROM issue_documents WHERE id = NEW.document_id) = 'confirmed'
+        BEGIN SELECT RAISE(ABORT, 'Confirmed issue line is immutable'); END;
+      CREATE TRIGGER costed_issue_no_update BEFORE UPDATE ON stock_moves
+        WHEN OLD.cost_status = 'known' BEGIN SELECT RAISE(ABORT, 'Confirmed cost movement requires reversal'); END;
+      CREATE TRIGGER costed_issue_no_delete BEFORE DELETE ON stock_moves
+        WHEN OLD.cost_status = 'known' BEGIN SELECT RAISE(ABORT, 'Confirmed cost movement requires reversal'); END;
+      CREATE TRIGGER reversal_no_update BEFORE UPDATE ON inventory_reversals
+        BEGIN SELECT RAISE(ABORT, 'Reversal is immutable'); END;
+      CREATE TRIGGER reversal_no_delete BEFORE DELETE ON inventory_reversals
+        BEGIN SELECT RAISE(ABORT, 'Reversal is immutable'); END;
+    `)
+  }
+})
+
 export const LATEST_VERSION = migrations[migrations.length - 1]!.version

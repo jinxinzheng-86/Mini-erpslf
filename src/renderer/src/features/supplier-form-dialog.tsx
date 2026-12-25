@@ -55,7 +55,7 @@ export function SupplierFormDialog(): React.JSX.Element {
 
   const create = useAppMutation((input: Partial<Supplier> & { name: string }) => window.api.suppliers.create(input), {
     invalidate: [qk.suppliersRoot, qk.stats],
-    successMessage: (supplier) => `${supplier.name} added`,
+    successMessage: (supplier) => `${supplier.name} 已添加`,
     onSuccess: () => closeSupplierForm()
   })
 
@@ -63,7 +63,7 @@ export function SupplierFormDialog(): React.JSX.Element {
     ({ id, input }: { id: string; input: Partial<Supplier> }) => window.api.suppliers.update(id, input),
     {
       invalidate: [qk.suppliersRoot, qk.itemsRoot, qk.purchasing, qk.plansRoot],
-      successMessage: 'Supplier saved',
+      successMessage: "供应商已保存",
       onSuccess: () => closeSupplierForm()
     }
   )
@@ -80,30 +80,30 @@ export function SupplierFormDialog(): React.JSX.Element {
     <Dialog open={supplierFormOpen} onOpenChange={(open) => !open && closeSupplierForm()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? `Edit ${existing?.name ?? 'supplier'}` : 'New supplier'}</DialogTitle>
-          <DialogDescription>Who you buy from, and how long they take.</DialogDescription>
+          <DialogTitle>{editing ? `编辑 ${existing?.name ?? 'supplier'}` : "新建供应商"}</DialogTitle>
+          <DialogDescription>管理供应商及交货周期。</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="sname">Name</Label>
+            <Label htmlFor="sname">名称</Label>
             <Input id="sname" value={name} onChange={(e) => setName(e.target.value)} placeholder="S-1" autoFocus />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="scontact">Contact details</Label>
-              <Input id="scontact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Person or number" />
+              <Label htmlFor="scontact">联系方式</Label>
+              <Input id="scontact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="联系人或电话号码" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sphone">Phone</Label>
+              <Label htmlFor="sphone">电话</Label>
               <Input id="sphone" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="semail">Email</Label>
+              <Label htmlFor="semail">电子邮件</Label>
               <Input id="semail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="slead">Lead time (days)</Label>
+              <Label htmlFor="slead">交货周期（天）</Label>
               <Input
                 id="slead"
                 value={leadTimeDays}
@@ -111,25 +111,25 @@ export function SupplierFormDialog(): React.JSX.Element {
                 placeholder="7"
                 inputMode="numeric"
               />
-              <p className="text-[11px] text-muted-foreground">Used to work out when to place an order.</p>
+              <p className="text-[11px] text-muted-foreground">用于计算最晚订货日期。</p>
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="saddress">Address</Label>
+            <Label htmlFor="saddress">地址</Label>
             <Textarea id="saddress" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="snotes">Notes</Label>
+            <Label htmlFor="snotes">备注</Label>
             <Textarea id="snotes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={closeSupplierForm} disabled={busy}>
-            Cancel
+            取消
           </Button>
           <Button onClick={submit} disabled={!name.trim() || busy}>
-            {editing ? 'Save changes' : 'Add supplier'}
+            {editing ? "保存更改" : "添加供应商"}
           </Button>
         </DialogFooter>
       </DialogContent>

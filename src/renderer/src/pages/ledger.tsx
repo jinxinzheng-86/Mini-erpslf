@@ -44,7 +44,7 @@ export function LedgerPage(): React.JSX.Element {
     ({ id, reason }: { id: string; reason: string }) => window.api.moves.void(id, reason),
     {
       invalidate: [qk.movesRoot, qk.itemsRoot, qk.ordersRoot, qk.plansRoot, qk.purchasing, qk.stats],
-      successMessage: 'Entry voided',
+      successMessage: '冲销已确认',
       onSuccess: (result) => {
         if (result.ok) {
           setVoidTarget(null)
@@ -64,7 +64,7 @@ export function LedgerPage(): React.JSX.Element {
           <Input
             value={moveFilters.search ?? ''}
             onChange={(e) => setMoveFilters({ search: e.target.value })}
-            placeholder="Search item, reference, order, remarks…"
+            placeholder="搜索物料、参考编号、订单、备注…"
             className="h-8 pl-8"
           />
         </div>
@@ -77,9 +77,9 @@ export function LedgerPage(): React.JSX.Element {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Both ways</SelectItem>
-            <SelectItem value="in">Inward only</SelectItem>
-            <SelectItem value="out">Outward only</SelectItem>
+            <SelectItem value="all">全部方向</SelectItem>
+            <SelectItem value="in">仅入库</SelectItem>
+            <SelectItem value="out">仅出库</SelectItem>
           </SelectContent>
         </Select>
 
@@ -88,10 +88,10 @@ export function LedgerPage(): React.JSX.Element {
           onValueChange={(value) => setMoveFilters({ reasons: value === 'all' ? [] : [value as never] })}
         >
           <SelectTrigger className="h-8 w-44">
-            <SelectValue placeholder="Any reason" />
+            <SelectValue placeholder="所有原因" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Any reason</SelectItem>
+            <SelectItem value="all">所有原因</SelectItem>
             {Object.entries(MOVE_REASON_LABELS).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
@@ -107,7 +107,7 @@ export function LedgerPage(): React.JSX.Element {
             onCheckedChange={(checked) => setMoveFilters({ includeVoided: checked })}
           />
           <Label htmlFor="voided" className="text-xs text-muted-foreground">
-            Show voided
+            显示作废记录
           </Label>
         </div>
 
@@ -119,11 +119,11 @@ export function LedgerPage(): React.JSX.Element {
             onClick={() => void window.api.moves.exportCsv(moveFilters)}
           >
             <DownloadIcon className="size-3.5" />
-            Export
+            导出
           </Button>
           <Button size="sm" className="h-8 gap-1.5" onClick={() => openMoveForm()}>
             <ArrowDownUpIcon className="size-3.5" />
-            Record movement
+            记录库存变动
           </Button>
         </div>
       </div>
@@ -142,22 +142,23 @@ export function LedgerPage(): React.JSX.Element {
         ) : moves.length === 0 ? (
           <EmptyState
             icon={ScrollTextIcon}
-            title={moveFilters.search ? 'Nothing matches' : 'The ledger is empty'}
-            description="Every receipt, issue and adjustment lands here. Stock is calculated from these entries, never typed in directly."
-            action={<Button onClick={() => openMoveForm()}>Record the first movement</Button>}
+            title={moveFilters.search ? "无匹配结果" : "流水为空"}
+            description="入库、出库和调整均记录在此，库存由流水计算。"
+            action={<Button onClick={() => openMoveForm()}>记录首次库存变动</Button>}
           />
         ) : (
           <Table className={cn(isPlaceholderData && 'opacity-60')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-24">Date</TableHead>
+                <TableHead className="w-24">日期</TableHead>
                 <TableHead className="w-8" />
-                <TableHead className="w-24">Item</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="w-24 text-right">Qty</TableHead>
-                <TableHead className="w-36">Reason</TableHead>
-                <TableHead className="w-24">Reference</TableHead>
-                <TableHead>Remarks</TableHead>
+                <TableHead className="w-24">物料</TableHead>
+                <TableHead>名称</TableHead>
+                <TableHead className="w-24 text-right">数量</TableHead>
+                <TableHead className="text-right">金额</TableHead>
+                <TableHead className="w-36">原因</TableHead>
+                <TableHead className="w-24">参考编号</TableHead>
+                <TableHead>备注</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -177,6 +178,9 @@ export function LedgerPage(): React.JSX.Element {
                   >
                     {formatQty(move.qty, move.itemUnit)}
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {move.amountMinor == null ? '未知' : `¥${(move.amountMinor / 100).toFixed(2)}`}
+                  </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {MOVE_REASON_LABELS[move.reason] ?? move.reason}
                   </TableCell>
@@ -193,13 +197,13 @@ export function LedgerPage(): React.JSX.Element {
                   </TableCell>
                   <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
                     {move.voidedAt ? (
-                      <span className="text-destructive">Voided: {move.voidedReason}</span>
+                      <span className="text-destructive">作废原因： {move.voidedReason}</span>
                     ) : (
                       (move.remarks ?? '—')
                     )}
                   </TableCell>
                   <TableCell>
-                    {!move.voidedAt && (
+                    {!move.voidedAt && move.costStatus === 'known' && !move.reversalOfId && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -209,14 +213,14 @@ export function LedgerPage(): React.JSX.Element {
                             onClick={() =>
                               setVoidTarget({
                                 id: move.id,
-                                label: `${move.direction === 'in' ? 'Inward' : 'Outward'} ${formatQty(move.qty, move.itemUnit)} of ${move.itemCode}`
+                                label: `${move.direction === 'in' ? "入库" : "出库"} ${formatQty(move.qty, move.itemUnit)} / ${move.itemCode}`
                               })
                             }
                           >
                             <BanIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Void this entry</TooltipContent>
+                        <TooltipContent>冲销此流水</TooltipContent>
                       </Tooltip>
                     )}
                   </TableCell>
@@ -230,30 +234,29 @@ export function LedgerPage(): React.JSX.Element {
       <AlertDialog open={!!voidTarget} onOpenChange={(open) => !open && setVoidTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Void this entry?</AlertDialogTitle>
+            <AlertDialogTitle>冲销此流水?</AlertDialogTitle>
             <AlertDialogDescription>
-              {voidTarget?.label}. The entry stays in the ledger, struck through, and stops counting toward stock —
-              that is what keeps the register auditable. A reason is required.
+              {voidTarget?.label}。系统将按原成本生成关联反向流水，原记录保留。请输入冲销原因。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="voidReason">Reason</Label>
+            <Label htmlFor="voidReason">原因</Label>
             <Input
               id="voidReason"
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
-              placeholder="Entered twice by mistake"
+              placeholder="重复录入"
               autoFocus
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setVoidReason('')}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setVoidReason('')}>取消</AlertDialogCancel>
             <Button
               variant="destructive"
               disabled={!voidReason.trim() || voidMove.isPending}
               onClick={() => voidTarget && voidMove.mutate({ id: voidTarget.id, reason: voidReason })}
             >
-              Void entry
+              确认冲销
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

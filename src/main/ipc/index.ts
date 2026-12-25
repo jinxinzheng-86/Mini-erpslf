@@ -4,6 +4,7 @@ import type { AppSettings, ItemQuery, MoveQuery, OrderQuery, OrderStatus, Suppli
 import type { ItemDetail, ItemInput, MoveInput, NewSupplierInput, OrderInput, PhotoInput } from '@shared/api'
 import {
   bomRepo,
+  closeDatabase,
   getDbPath,
   itemSuppliersRepo,
   itemsRepo,
@@ -17,6 +18,12 @@ import {
   suppliersRepo,
   run
 } from '../db'
+import { issueService } from '../services/issues'
+import type { IssueDraftInput } from '@shared/issue'
+import { purchaseService } from '../services/purchase'
+import type { PurchaseDraftInput } from '@shared/purchase'
+import { inventoryCostRepo } from '../db/inventory-cost'
+import type { CostInitializationInput } from '@shared/api'
 import { bookProduction, issueMaterial, planOrder, purchaseSuggestions } from '../services/planning'
 import { locationSummaries, orderPacking, pickListFor, weightRollup } from '../services/packing'
 import { createBackup, listBackups, stageRestore } from '../services/backup'
@@ -79,7 +86,7 @@ export function registerIpc(context: IpcContext): void {
   }))
 
   handle('app:openExternal', async (url: string) => {
-    if (!/^https?:\/\//i.test(url)) throw new Error('Only http(s) links can be opened')
+    if (!/^https?:\/\//i.test(url)) throw new Error("仅可打开网页链接")
     await shell.openExternal(url)
   })
 
@@ -151,6 +158,35 @@ export function registerIpc(context: IpcContext): void {
     return result
   })
 
+  handle('issues:createDraft', (input: IssueDraftInput) => issueService.createDraft(input))
+  handle('issues:confirm', (id: string) => {
+    const result = issueService.confirm(id)
+    notifyChanged('moves')
+    notifyChanged('items')
+    return result
+  })
+  handle('issues:reverse', (id: string, reason: string) => {
+    const result = issueService.reverse(id, reason)
+    notifyChanged('moves')
+    notifyChanged('items')
+    return result
+  })
+
+  handle('purchases:createDraft', (input: PurchaseDraftInput) => purchaseService.createDraft(input))
+  handle('purchases:confirm', (id: string) => {
+    const result = purchaseService.confirm(id)
+    notifyChanged('moves')
+    notifyChanged('items')
+    return result
+  })
+
+  handle('costs:classify', () => inventoryCostRepo.classify())
+  handle('costs:initialize', (input: CostInitializationInput) => {
+    const result = inventoryCostRepo.initialize(input)
+    notifyChanged('items')
+    return result
+  })
+
   /* --------------------------------- items -------------------------------- */
 
   handle('items:list', (query?: ItemQuery) => itemsRepo.list(query ?? {}))
@@ -166,6 +202,7 @@ export function registerIpc(context: IpcContext): void {
     if (!item) return null
     return {
       item,
+      cost: inventoryCostRepo.summary(id),
       suppliers: itemSuppliersRepo.forItem(id),
       componentsOf: bomRepo.list(id),
       usedIn: bomRepo.usedIn(id),
@@ -273,7 +310,7 @@ export function registerIpc(context: IpcContext): void {
       supplier: NewSupplierInput,
       details?: { supplierSku?: string | null; unitPrice?: number | null; leadTimeDays?: number | null }
     ) => {
-      if (!supplier?.name?.trim()) return { ok: false, supplier: null, error: 'A supplier name is required' }
+      if (!supplier?.name?.trim()) return { ok: false, supplier: null, error: "请填写供应商名称" }
       // `create` returns the existing row when the name already exists, so typing a
       // known supplier's name inline reuses it instead of making a near-duplicate.
       const created = suppliersRepo.create(supplier as never)
@@ -466,6 +503,7 @@ export function registerIpc(context: IpcContext): void {
   handle('moves:list', (query?: MoveQuery) => movesRepo.list(query ?? {}))
 
   handle('moves:create', (input: MoveInput) => {
+    if (input.direction === 'out') return { ok: false, move: null, error: '请通过出库单确认，生产领料请使用订单领料功能' }
     const result = movesRepo.create(input)
     if (result.ok) {
       notifyChanged('moves')
@@ -480,6 +518,7 @@ export function registerIpc(context: IpcContext): void {
   })
 
   handle('moves:createMany', (inputs: MoveInput[]) => {
+    if (inputs.some(input => input.direction === 'out')) return { ok: false, created: 0, error: '出库请通过成本出库单确认' }
     const result = movesRepo.createMany(inputs)
     if (result.created) {
       notifyChanged('moves')
@@ -492,7 +531,10 @@ export function registerIpc(context: IpcContext): void {
 
   handle('moves:void', (id: string, reason: string) => {
     const move = movesRepo.get(id)
-    const result = movesRepo.void(id, reason)
+    const result = (() => {
+      try { issueService.reverse(id, reason); return { ok: true } }
+      catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) } }
+    })()
     if (result.ok) {
       notifyChanged('moves')
       notifyChanged('items')
@@ -568,7 +610,7 @@ export function registerIpc(context: IpcContext): void {
 
   handle('locations:rename', (from: string, to: string) => {
     const target = to.trim()
-    if (!target) return { ok: false, affected: 0, error: 'Give the new location a name' }
+    if (!target) return { ok: false, affected: 0, error: "请填写新库位名称" }
     const affected = run('UPDATE items SET location = ?, updated_at = ? WHERE location = ?', [
       target,
       Date.now(),
@@ -585,24 +627,39 @@ export function registerIpc(context: IpcContext): void {
   /* --------------------------------- backup ------------------------------- */
 
   handle('backup:list', () => listBackups(ctx.userDataPath))
-  handle('backup:create', () => createBackup(ctx.userDataPath, 'manual'))
+  handle('backup:create', () => {
+    const backup = createBackup(ctx.userDataPath, 'manual')
+    if (!backup) throw new Error('备份失败，请检查磁盘空间和目录权限')
+    return backup
+  })
+  handle('backup:choose', async () => {
+    const options = { title: '选择数据库备份', properties: ['openFile'] as ('openFile')[], filters: [{ name: 'StockFlow 数据库', extensions: ['db'] }] }
+    const win = focusedWindow()
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    return result.canceled ? null : result.filePaths[0] ?? null
+  })
   handle('backup:revealFolder', () => {
     shell.openPath(join(ctx.userDataPath, 'backups'))
   })
 
   handle('backup:restore', async (path: string) => {
+    // A consistent snapshot of the current database is mandatory before staging.
+    if (!createBackup(ctx.userDataPath, 'before-restore')) {
+      return { ok: false, error: '当前数据库备份失败，已取消恢复' }
+    }
     const staged = stageRestore(path)
     if (!staged.ok) return staged
     const win = focusedWindow()
     const choice = await dialog.showMessageBox(win ?? undefined!, {
       type: 'warning',
-      buttons: ['Restart now', 'Later'],
+      buttons: ['立即重启', '稍后'],
       defaultId: 0,
-      title: 'Restore backup',
-      message: 'StockFlow needs to restart to finish restoring this backup.',
-      detail: 'Your current data will be replaced by the backup when the app restarts.'
+      title: '恢复备份',
+      message: '需要重启 StockFlow 才能完成恢复。',
+      detail: '当前数据库已备份。重启后将使用所选备份。'
     })
     if (choice.response === 0) {
+      closeDatabase()
       app.relaunch()
       app.exit(0)
     }

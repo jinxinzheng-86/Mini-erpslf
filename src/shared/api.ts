@@ -1,3 +1,5 @@
+import type { IssueDraftInput, IssueResult as StockIssueResult } from './issue'
+import type { PurchaseDraftInput, PurchaseResult } from './purchase'
 import type {
   AppSettings,
   BomLineWithItems,
@@ -138,7 +140,21 @@ export interface OrderInput {
   notes?: string | null
 }
 
+export interface ItemCostSummary {
+  status: 'ready' | 'pending' | 'negative' | 'unsupported'
+  valueMinor: number | null
+  averageCostMicros: number | null
+}
+
+export interface CostInitializationInput {
+  itemId: string
+  quantity: string
+  value: string
+  basis: string
+}
+
 export interface ItemDetail {
+  cost: ItemCostSummary | null
   item: ItemWithStock
   /** Every supplier for this part, preferred first. */
   suppliers: ItemSupplierLinkWithSupplier[]
@@ -191,6 +207,22 @@ export interface StockFlowApi {
     /** The supplier card: their parts, what they are holding up, recent receipts. */
     detail: (id: string) => Promise<SupplierDetail | null>
     exportPartsCsv: (id: string) => Promise<{ path: string | null }>
+  }
+
+  issues: {
+    createDraft: (input: IssueDraftInput) => Promise<StockIssueResult>
+    confirm: (id: string) => Promise<StockIssueResult>
+    reverse: (moveId: string, reason: string) => Promise<{ id: string }>
+  }
+
+  purchases: {
+    createDraft: (input: PurchaseDraftInput) => Promise<PurchaseResult>
+    confirm: (id: string) => Promise<PurchaseResult>
+  }
+
+  costs: {
+    classify: () => Promise<{ itemId: string; code: string; currentStock: number; status: ItemCostSummary['status'] }[]>
+    initialize: (input: CostInitializationInput) => Promise<{ id: string }>
   }
 
   items: {
@@ -356,6 +388,7 @@ export interface StockFlowApi {
   backup: {
     list: () => Promise<BackupInfo[]>
     create: () => Promise<BackupInfo | null>
+    choose: () => Promise<string | null>
     restore: (path: string) => Promise<{ ok: boolean; error?: string }>
     exportJson: () => Promise<{ path: string | null }>
     revealFolder: () => Promise<void>

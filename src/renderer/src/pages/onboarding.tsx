@@ -13,7 +13,7 @@ import { useAppMutation } from '@/hooks/use-data'
  */
 export function OnboardingFlow(): React.JSX.Element {
   const [companyName, setCompanyName] = useState('')
-  const [defaultUnit, setDefaultUnit] = useState('Nos.')
+  const [defaultUnit, setDefaultUnit] = useState("个")
 
   const complete = useAppMutation(
     (payload: { companyName?: string; defaultUnit?: string }) => window.api.settings.completeOnboarding(payload),
@@ -21,10 +21,10 @@ export function OnboardingFlow(): React.JSX.Element {
   )
 
   const steps = [
-    { icon: BoxesIcon, title: 'Items', body: 'Your raw materials and finished goods, with reorder levels, weights, packing and shelf locations.' },
-    { icon: FactoryIcon, title: 'Bill of materials', body: 'What each finished good is made from. Sub-assemblies are followed automatically.' },
-    { icon: ShoppingCartIcon, title: 'Orders', body: 'Plan an order and StockFlow works out what to issue and what to buy — without double-promising stock to two orders.' },
-    { icon: ScrollTextIcon, title: 'Material log', body: 'Every receipt and issue. Stock is calculated from this, never typed in.' }
+    { icon: BoxesIcon, title: "物料", body: "管理原材料和成品的补货点、重量、包装及库位。" },
+    { icon: FactoryIcon, title: "物料清单", body: "查看成品组成，自动展开半成品。" },
+    { icon: ShoppingCartIcon, title: "订单", body: "计划订单后，系统计算领料和采购需求，避免重复预留库存。" },
+    { icon: ScrollTextIcon, title: "库存流水", body: "记录每笔入出库，库存由流水计算。" }
   ]
 
   return (
@@ -33,7 +33,7 @@ export function OnboardingFlow(): React.JSX.Element {
         <div className="space-y-1.5 text-center">
           <h1 className="text-2xl font-semibold">StockFlow</h1>
           <p className="text-sm text-muted-foreground">
-            A stock register and material planner that keeps its arithmetic honest.
+            库存登记与物料计划工具。
           </p>
         </div>
 
@@ -55,22 +55,22 @@ export function OnboardingFlow(): React.JSX.Element {
 
         <div className="space-y-3 rounded-lg border p-4">
           <div className="space-y-1.5">
-            <Label htmlFor="onboardCompany">Company name</Label>
+            <Label htmlFor="onboardCompany">公司名称</Label>
             <Input
               id="onboardCompany"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Optional — appears on printed reports"
+              placeholder="选填，显示在打印报表上"
               autoFocus
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="onboardUnit">Default unit</Label>
+            <Label htmlFor="onboardUnit">默认单位</Label>
             <Input
               id="onboardUnit"
               value={defaultUnit}
               onChange={(e) => setDefaultUnit(e.target.value)}
-              placeholder="Nos."
+              placeholder="个"
             />
           </div>
         </div>
@@ -81,16 +81,16 @@ export function OnboardingFlow(): React.JSX.Element {
           onClick={() =>
             complete.mutate({
               companyName: companyName.trim() || undefined,
-              defaultUnit: defaultUnit.trim() || 'Nos.'
+              defaultUnit: defaultUnit.trim() || "个"
             })
           }
         >
-          Get started
+          开始使用
           <ArrowRightIcon className="size-4" />
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">
-          Everything stays in a file on this computer. No account, no cloud.
+          数据保存在本机文件中，无需账号或云服务。
         </p>
       </div>
     </div>

@@ -30,9 +30,9 @@ const DAY = 86_400_000
  */
 export function planOrder(orderId: string): { ok: boolean; plan: PlanWithLines | null; error?: string } {
   const order = ordersRepo.get(orderId)
-  if (!order) return { ok: false, plan: null, error: 'Order not found' }
-  if (order.status === 'cancelled') return { ok: false, plan: null, error: 'This order is cancelled' }
-  if (!(order.qtyOrdered > 0)) return { ok: false, plan: null, error: 'Order quantity must be greater than zero' }
+  if (!order) return { ok: false, plan: null, error: "订单不存在" }
+  if (order.status === 'cancelled') return { ok: false, plan: null, error: "订单已取消" }
+  if (!(order.qtyOrdered > 0)) return { ok: false, plan: null, error: "订单数量必须大于零" }
 
   const { lines: exploded, cycle } = bomRepo.explode(order.fgItemId, order.qtyOrdered)
   if (cycle) {
@@ -122,16 +122,16 @@ function freeStockExcludingOrder(itemId: string, orderId: string): number {
  */
 export function issueMaterial(orderId: string, only?: string[]): IssueResult {
   const order = ordersRepo.get(orderId)
-  if (!order) return { ok: false, issued: [], short: [], error: 'Order not found' }
-  if (order.status === 'cancelled') return { ok: false, issued: [], short: [], error: 'This order is cancelled' }
+  if (!order) return { ok: false, issued: [], short: [], error: "订单不存在" }
+  if (order.status === 'cancelled') return { ok: false, issued: [], short: [], error: "订单已取消" }
 
   const plan = plansRepo.liveWithLines(orderId)
   if (!plan) {
-    return { ok: false, issued: [], short: [], error: 'Plan this order first, then material can be issued against it.' }
+    return { ok: false, issued: [], short: [], error: "请先计划订单，再进行领料。" }
   }
 
   const wanted = only?.length ? plan.lines.filter((line) => only.includes(line.rmItemId)) : plan.lines
-  if (!wanted.length) return { ok: false, issued: [], short: [], error: 'Nothing selected to issue' }
+  if (!wanted.length) return { ok: false, issued: [], short: [], error: "未选择领料行" }
 
   const issued: IssueResult['issued'] = []
   const short: IssueResult['short'] = []
@@ -187,8 +187,8 @@ export function issueMaterial(orderId: string, only?: string[]): IssueResult {
  */
 export function bookProduction(orderId: string, qty: number, remarks?: string): { ok: boolean; error?: string } {
   const order = ordersRepo.get(orderId)
-  if (!order) return { ok: false, error: 'Order not found' }
-  if (!(qty > 0)) return { ok: false, error: 'Quantity must be greater than zero' }
+  if (!order) return { ok: false, error: "订单不存在" }
+  if (!(qty > 0)) return { ok: false, error: "数量必须大于零" }
 
   const alreadyProduced = movesRepo.producedForOrder(orderId)
   if (gt(alreadyProduced + qty, order.qtyOrdered)) {

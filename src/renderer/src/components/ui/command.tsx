@@ -15,8 +15,8 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
 }
 
 function CommandDialog({
-  title = 'Command palette',
-  description = 'Search leads and jump to any part of the app',
+  title = "快速搜索",
+  description = "搜索并跳转到应用页面",
   children,
   className,
   ...props

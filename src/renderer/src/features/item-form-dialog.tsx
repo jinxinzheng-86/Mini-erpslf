@@ -38,7 +38,7 @@ type FormState = {
 const EMPTY: FormState = {
   code: '',
   name: '',
-  unit: 'Nos.',
+  unit: "个",
   type: 'RM',
   openingStock: '',
   reorderLevel: '',
@@ -118,7 +118,7 @@ export function ItemFormDialog(): React.JSX.Element {
     } else if (!editing) {
       setForm({
         ...EMPTY,
-        unit: settings?.defaultUnit ?? 'Nos.',
+        unit: settings?.defaultUnit ?? "个",
         code: itemFormDefaults?.code ?? '',
         type: itemFormDefaults?.type ?? 'RM'
       })
@@ -133,7 +133,7 @@ export function ItemFormDialog(): React.JSX.Element {
   const payload = (): ItemInput => ({
     code: form.code.trim(),
     name: form.name.trim() || form.code.trim(),
-    unit: form.unit.trim() || 'Nos.',
+    unit: form.unit.trim() || "个",
     type: form.type,
     openingStock: num(form.openingStock) ?? 0,
     reorderLevel: num(form.reorderLevel) ?? 0,
@@ -217,7 +217,7 @@ export function ItemFormDialog(): React.JSX.Element {
     {
       invalidate,
       successMessage: (result) =>
-        result.duplicate ? `${result.item.code} already exists` : `${result.item.code} added`,
+        result.duplicate ? `${result.item.code} 已存在` : `${result.item.code} 已添加`,
       onSuccess: () => closeItemForm()
     }
   )
@@ -231,7 +231,7 @@ export function ItemFormDialog(): React.JSX.Element {
     },
     {
       invalidate: [...invalidate, qk.bomRoot, qk.locationSummaries, qk.editablesBoxes],
-      successMessage: 'Item saved',
+      successMessage: "物料已保存",
       onSuccess: () => closeItemForm()
     }
   )
@@ -251,7 +251,7 @@ export function ItemFormDialog(): React.JSX.Element {
       setPhoto({ preview: prepared.previewUrl, bytes: prepared.fullBytes })
       setPhotoCleared(false)
     } catch (err) {
-      toast.error('That image could not be used', {
+      toast.error("无法使用此图片", {
         description: err instanceof Error ? err.message : String(err)
       })
     } finally {
@@ -277,11 +277,11 @@ export function ItemFormDialog(): React.JSX.Element {
     <Dialog open={itemFormOpen} onOpenChange={(open) => !open && closeItemForm()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{editing ? `Edit ${form.code}` : 'New item'}</DialogTitle>
+          <DialogTitle>{editing ? `编辑 ${form.code}` : "新建物料"}</DialogTitle>
           <DialogDescription>
             {editing
-              ? 'Opening stock is the balance carried in — the ledger accumulates on top of it.'
-              : 'Only the code is required. Everything else can be filled in later.'}
+              ? "期初库存为初始余额，后续库存变动在此基础上累计。"
+              : "仅编码必填，其他信息可稍后填写。"}
           </DialogDescription>
         </DialogHeader>
 
@@ -289,7 +289,7 @@ export function ItemFormDialog(): React.JSX.Element {
           {/* ---------------- identity, photo and type ---------------- */}
           <div className="flex gap-4">
             <div className="shrink-0 space-y-1.5">
-              <Label>Photo</Label>
+              <Label>照片</Label>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
@@ -304,13 +304,13 @@ export function ItemFormDialog(): React.JSX.Element {
                   <>
                     <img src={photo.preview} alt={form.code} className="size-full object-cover" />
                     <span className="absolute inset-0 hidden items-center justify-center bg-background/70 text-xs group-hover:flex">
-                      Replace
+                      替换
                     </span>
                   </>
                 ) : (
                   <span className="flex flex-col items-center gap-1 text-muted-foreground">
                     <UploadIcon className="size-4" />
-                    <span className="text-[10px]">Add photo</span>
+                    <span className="text-[10px]">添加照片</span>
                   </span>
                 )}
               </button>
@@ -332,7 +332,7 @@ export function ItemFormDialog(): React.JSX.Element {
                   }}
                 >
                   <TrashIcon className="size-2.5" />
-                  Remove
+                  移除
                 </button>
               )}
               {photo && photo.bytes > 0 && (
@@ -343,7 +343,7 @@ export function ItemFormDialog(): React.JSX.Element {
             <div className="min-w-0 flex-1 space-y-3">
               <div className="grid gap-3 sm:grid-cols-[1fr_1.6fr]">
                 <div className="space-y-1.5">
-                  <Label htmlFor="code">Item code</Label>
+                  <Label htmlFor="code">物料编码</Label>
                   <Input
                     id="code"
                     value={form.code}
@@ -354,19 +354,19 @@ export function ItemFormDialog(): React.JSX.Element {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="name">Item name</Label>
+                  <Label htmlFor="name">物料名称</Label>
                   <Input
                     id="name"
                     value={form.name}
                     onChange={(e) => set('name', e.target.value)}
-                    placeholder="Defaults to the code"
+                    placeholder="默认使用编码"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>Type</Label>
+                  <Label>类型</Label>
                   <Select value={form.type} onValueChange={(value) => set('type', value as ItemType)}>
                     <SelectTrigger>
                       <SelectValue />
@@ -383,13 +383,13 @@ export function ItemFormDialog(): React.JSX.Element {
                   {typeMeta && <p className="text-[11px] text-muted-foreground">{typeMeta.hint}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="unit">Unit</Label>
+                  <Label htmlFor="unit">单位</Label>
                   <Input
                     id="unit"
                     value={form.unit}
                     onChange={(e) => set('unit', e.target.value)}
                     list="unit-options"
-                    placeholder="Nos."
+                    placeholder="个"
                   />
                   <datalist id="unit-options">
                     {(units ?? []).map((unit) => (
@@ -406,7 +406,7 @@ export function ItemFormDialog(): React.JSX.Element {
           {/* ---------------------------- stock ---------------------------- */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="opening">Opening stock</Label>
+              <Label htmlFor="opening">期初库存</Label>
               <Input
                 id="opening"
                 value={form.openingStock}
@@ -417,20 +417,19 @@ export function ItemFormDialog(): React.JSX.Element {
               />
               {openingLocked && (
                 <p className="text-[11px] text-muted-foreground">
-                  Locked — this item has ledger entries. Correct stock with an adjustment instead.
+                  此物料已有流水，库存请通过调整记录修正。
                 </p>
               )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="reorder" className="flex items-center gap-1">
-                Reorder level
+                补货点
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <InfoIcon className="size-3 text-muted-foreground" />
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
-                    Alerts when free stock drops to this. Leave blank for no alert — zero means
-                    &ldquo;not configured&rdquo;, not &ldquo;warn me at nothing left&rdquo;.
+                    可用库存降至此值时提醒。留空或填零表示不提醒。
                   </TooltipContent>
                 </Tooltip>
               </Label>
@@ -438,7 +437,7 @@ export function ItemFormDialog(): React.JSX.Element {
                 id="reorder"
                 value={form.reorderLevel}
                 onChange={(e) => set('reorderLevel', e.target.value)}
-                placeholder="No alert"
+                placeholder="不提醒"
                 inputMode="decimal"
               />
             </div>
@@ -448,19 +447,19 @@ export function ItemFormDialog(): React.JSX.Element {
 
           {/* --------------------- packing and weight --------------------- */}
           <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground">Packing &amp; weight</p>
+            <p className="text-xs font-medium text-muted-foreground">包装与重量</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Packing box</Label>
+                <Label>包装箱</Label>
                 <Select
                   value={form.packingBoxId || 'none'}
                   onValueChange={(value) => set('packingBoxId', value === 'none' ? '' : value)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="No box chosen" />
+                    <SelectValue placeholder="未选择包装箱" />
                   </SelectTrigger>
                   <SelectContent className="max-h-64">
-                    <SelectItem value="none">No box chosen</SelectItem>
+                    <SelectItem value="none">未选择包装箱</SelectItem>
                     {(boxes ?? []).map((box) => (
                       <SelectItem key={box.id} value={box.id}>
                         {box.label}
@@ -469,11 +468,11 @@ export function ItemFormDialog(): React.JSX.Element {
                   </SelectContent>
                 </Select>
                 <p className="text-[11px] text-muted-foreground">
-                  Sizes are managed under <span className="font-medium">Editables</span>.
+                  规格可在基础资料中维护 <span className="font-medium">基础资料</span>.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="qtyPacked">Quantity packed (per box)</Label>
+                <Label htmlFor="qtyPacked">每箱数量</Label>
                 <Input
                   id="qtyPacked"
                   value={form.quantityPacked}
@@ -481,10 +480,10 @@ export function ItemFormDialog(): React.JSX.Element {
                   placeholder="e.g. 24"
                   inputMode="decimal"
                 />
-                <p className="text-[11px] text-muted-foreground">Drives the carton count on every order.</p>
+                <p className="text-[11px] text-muted-foreground">用于计算订单箱数。</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="net">Net weight (kg per unit)</Label>
+                <Label htmlFor="net">单件净重（千克）</Label>
                 <Input
                   id="net"
                   value={form.netWeight}
@@ -494,7 +493,7 @@ export function ItemFormDialog(): React.JSX.Element {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="gross">Gross weight (kg per unit)</Label>
+                <Label htmlFor="gross">单件毛重（千克）</Label>
                 <Input
                   id="gross"
                   value={form.grossWeight}
@@ -505,7 +504,7 @@ export function ItemFormDialog(): React.JSX.Element {
                 />
                 {grossBelowNet && (
                   <p className="text-[11px] text-destructive">
-                    Gross is below net — packaging cannot weigh less than nothing.
+                    毛重不能小于净重。
                   </p>
                 )}
               </div>
@@ -517,13 +516,13 @@ export function ItemFormDialog(): React.JSX.Element {
           {/* ----------------------- where it lives ----------------------- */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="location">Location</Label>
+              <Label htmlFor="location">库位</Label>
               <Input
                 id="location"
                 value={form.location}
                 onChange={(e) => set('location', e.target.value)}
                 list="location-options"
-                placeholder="Store A"
+                placeholder="库区 A"
               />
               <datalist id="location-options">
                 {(locations ?? []).map((location) => (
@@ -532,7 +531,7 @@ export function ItemFormDialog(): React.JSX.Element {
               </datalist>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="rack">Rack</Label>
+              <Label htmlFor="rack">货架</Label>
               <Input
                 id="rack"
                 value={form.rack}
@@ -546,7 +545,7 @@ export function ItemFormDialog(): React.JSX.Element {
                 ))}
               </datalist>
               <p className="text-[11px] text-muted-foreground">
-                Pick lists walk location first, then rack.
+                拣料顺序先按库位，再按货架。
               </p>
             </div>
           </div>
@@ -559,24 +558,24 @@ export function ItemFormDialog(): React.JSX.Element {
           <Separator />
 
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">备注</Label>
             <Textarea
               id="notes"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
               rows={2}
-              placeholder="Anything worth remembering about this part"
+              placeholder="记录此物料的相关信息"
             />
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={closeItemForm} disabled={busy}>
-            Cancel
+            取消
           </Button>
           <Button onClick={submit} disabled={!form.code.trim() || busy}>
             {busy && <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />}
-            {editing ? 'Save changes' : 'Add item'}
+            {editing ? "保存更改" : "添加物料"}
           </Button>
         </DialogFooter>
       </DialogContent>

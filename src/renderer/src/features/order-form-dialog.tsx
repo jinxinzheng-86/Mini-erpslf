@@ -79,7 +79,7 @@ export function OrderFormDialog(): React.JSX.Element {
   const create = useAppMutation((input: OrderInput) => window.api.orders.create(input), {
     invalidate: [qk.ordersRoot, qk.stats],
     successMessage: (result) =>
-      result.duplicate ? `Order ${result.order.orderNo} already exists` : `Order ${result.order.orderNo} created`,
+      result.duplicate ? `订单 ${result.order.orderNo} 已存在` : `订单 ${result.order.orderNo} 已创建`,
     onSuccess: () => closeOrderForm()
   })
 
@@ -87,7 +87,7 @@ export function OrderFormDialog(): React.JSX.Element {
     ({ id, input }: { id: string; input: Partial<OrderInput> }) => window.api.orders.update(id, input),
     {
       invalidate: [qk.ordersRoot, qk.plansRoot, qk.itemsRoot, qk.stats, qk.purchasing],
-      successMessage: 'Order saved',
+      successMessage: "订单已保存",
       onSuccess: () => closeOrderForm()
     }
   )
@@ -108,14 +108,14 @@ export function OrderFormDialog(): React.JSX.Element {
     <Dialog open={orderFormOpen} onOpenChange={(open) => !open && closeOrderForm()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{editing ? `Edit order ${orderNo}` : 'New order'}</DialogTitle>
-          <DialogDescription>An order for a finished good. Plan it to work out what material it needs.</DialogDescription>
+          <DialogTitle>{editing ? `编辑订单 ${orderNo}` : "新建订单"}</DialogTitle>
+          <DialogDescription>创建成品订单并计划所需物料。</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="orderNo">Order no.</Label>
+              <Label htmlFor="orderNo">订单编号</Label>
               <Input
                 id="orderNo"
                 value={orderNo}
@@ -126,16 +126,16 @@ export function OrderFormDialog(): React.JSX.Element {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="orderDate">Order date</Label>
+              <Label htmlFor="orderDate">订单日期</Label>
               <Input id="orderDate" type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label>Finished good</Label>
+            <Label>成品</Label>
             <Select value={fgItemId} onValueChange={setFgItemId}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose a finished good" />
+                <SelectValue placeholder="选择成品" />
               </SelectTrigger>
               <SelectContent className="max-h-72">
                 {fgItems.map((option) => (
@@ -149,14 +149,14 @@ export function OrderFormDialog(): React.JSX.Element {
             </Select>
             {fgItems.length === 0 && (
               <p className="text-[11px] text-muted-foreground">
-                Nothing sellable yet — add an item typed as a finished good, work in progress, or bought out.
+                暂无可销售物料，请添加成品、在制品或外购物品。
               </p>
             )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="qty">Quantity{fg ? ` (${fg.unit})` : ''}</Label>
+              <Label htmlFor="qty">数量{fg ? ` (${fg.unit})` : ''}</Label>
               <Input
                 id="qty"
                 value={qtyOrdered}
@@ -166,14 +166,14 @@ export function OrderFormDialog(): React.JSX.Element {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="due">Due date</Label>
+              <Label htmlFor="due">交期</Label>
               <Input id="due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="customer">Customer</Label>
-            <Input id="customer" value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Optional" />
+            <Label htmlFor="customer">客户</Label>
+            <Input id="customer" value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="选填" />
           </div>
 
           {/* Live consequence of the order: what it needs, and how it ships. */}
@@ -182,30 +182,30 @@ export function OrderFormDialog(): React.JSX.Element {
               {explosion?.cycle ? (
                 <p className="flex items-start gap-1.5 text-destructive">
                   <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
-                  <span>This item&rsquo;s bill of materials loops: {explosion.cycle.join(' → ')}</span>
+                  <span>此物料清单存在循环： {explosion.cycle.join(' → ')}</span>
                 </p>
               ) : explosion && explosion.lines.length === 0 ? (
                 <p className="flex items-start gap-1.5 text-amber-600">
                   <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>
-                    {fg.code} has no bill of materials, so this order cannot be planned yet. You can still save it.
+                    {fg.code} 尚无物料清单，暂不能计划，可先保存订单。
                   </span>
                 </p>
               ) : (
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Will need</span>
-                  <span>{explosion?.lines.length ?? 0} component(s)</span>
+                  <span className="text-muted-foreground">预计需要</span>
+                  <span>{explosion?.lines.length ?? 0} 个组件</span>
                 </div>
               )}
               {boxes != null && (
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <PackageIcon className="size-3.5" />
-                    Ships as
+                    包装数量
                   </span>
                   <span>
-                    {boxes} box{boxes === 1 ? '' : 'es'}
-                    {fg.quantityPacked ? ` at ${formatQty(fg.quantityPacked)}/box` : ''}
+                    {boxes} 箱{boxes === 1 ? '' : 'es'}
+                    {fg.quantityPacked ? ` 每箱 ${formatQty(fg.quantityPacked)} /箱` : ''}
                   </span>
                 </div>
               )}
@@ -214,23 +214,22 @@ export function OrderFormDialog(): React.JSX.Element {
 
           {materialChange && (
             <p className="rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-600">
-              Changing the product or quantity clears this order&rsquo;s saved plan and releases the stock it had
-              reserved. Plan it again afterwards.
+              更改产品或数量会清除计划并释放预留库存，请重新计划。
             </p>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="orderNotes">Notes</Label>
+            <Label htmlFor="orderNotes">备注</Label>
             <Textarea id="orderNotes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={closeOrderForm} disabled={busy}>
-            Cancel
+            取消
           </Button>
           <Button onClick={submit} disabled={!orderNo.trim() || !fgItemId || !validQty || busy}>
-            {editing ? 'Save changes' : 'Create order'}
+            {editing ? "保存更改" : "创建订单"}
           </Button>
         </DialogFooter>
       </DialogContent>

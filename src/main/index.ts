@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, Menu, nativeTheme } from 'electron'
 import { join } from 'node:path'
-import { readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { closeDatabase, openDatabase, settingsRepo } from './db'
 import { registerIpc } from './ipc'
@@ -109,6 +110,13 @@ function createBackupTakenToday(userDataPath: string, today: string): boolean {
  * startup sequence reads top to bottom and the bundler has an unambiguous entry point.
  */
 function bootstrap(): void {
+  // Development verification must never open the user's normal database.
+  const testUserData = process.env.STOCKFLOW_TEST_USER_DATA
+  if (testUserData) {
+    if (!isAbsolute(testUserData)) throw new Error("测试数据目录必须为绝对路径")
+    mkdirSync(testUserData, { recursive: true })
+    app.setPath('userData', testUserData)
+  }
   if (!app.requestSingleInstanceLock()) {
     // Two copies writing one SQLite file is how a stock register loses entries.
     // Logging is not set up yet, so console is the only option here.

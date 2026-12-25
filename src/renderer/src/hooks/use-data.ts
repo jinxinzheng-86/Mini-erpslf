@@ -239,7 +239,7 @@ export function useAppMutation<TArgs, TResult>(
       const refused = result && typeof result === 'object' && 'ok' in result && (result as { ok: unknown }).ok === false
       if (refused) {
         const message = (result as { error?: string }).error
-        toast.error(message ?? options.errorMessage ?? 'That could not be done')
+        toast.error(message ?? options.errorMessage ?? "无法完成操作")
         return
       }
 
@@ -257,7 +257,7 @@ export function useAppMutation<TArgs, TResult>(
       options.onSuccess?.(result, args)
     },
     onError: (error: Error) => {
-      toast.error(options.errorMessage ?? 'Something went wrong', { description: error.message })
+      toast.error(options.errorMessage ?? "操作失败", { description: error.message })
     }
   })
 }

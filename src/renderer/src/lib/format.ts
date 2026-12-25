@@ -1,4 +1,5 @@
 import { format, formatDistanceToNowStrict, isThisYear, isToday, isTomorrow, isYesterday } from 'date-fns'
+import { zhCN } from 'date-fns/locale'
 
 /**
  * Quantities print without trailing zeros: a count of screws should read "12", not
@@ -24,18 +25,18 @@ export function formatWeight(kg: number | null | undefined): string {
 export function formatDate(ts: number | null | undefined): string {
   if (!ts) return '—'
   const date = new Date(ts)
-  if (isToday(date)) return 'Today'
-  if (isTomorrow(date)) return 'Tomorrow'
-  if (isYesterday(date)) return 'Yesterday'
-  return format(date, isThisYear(date) ? 'd MMM' : 'd MMM yyyy')
+  if (isToday(date)) return '今天'
+  if (isTomorrow(date)) return '明天'
+  if (isYesterday(date)) return '昨天'
+  return format(date, isThisYear(date) ? 'M月d日' : 'yyyy年M月d日', { locale: zhCN })
 }
 
 export function formatDateTime(ts: number | null | undefined): string {
   if (!ts) return '—'
   const date = new Date(ts)
-  if (isToday(date)) return `Today, ${format(date, 'h:mm a')}`
-  if (isYesterday(date)) return `Yesterday, ${format(date, 'h:mm a')}`
-  return format(date, isThisYear(date) ? 'd MMM, h:mm a' : 'd MMM yyyy, h:mm a')
+  if (isToday(date)) return `今天 ${format(date, 'HH:mm')}`
+  if (isYesterday(date)) return `昨天 ${format(date, 'HH:mm')}`
+  return format(date, isThisYear(date) ? 'M月d日 HH:mm' : 'yyyy年M月d日 HH:mm', { locale: zhCN })
 }
 
 /** For a date input, which needs yyyy-MM-dd in local time. */
@@ -53,40 +54,41 @@ export function fromDateInput(value: string): number | null {
 }
 
 export function formatRelative(ts: number | null | undefined): string {
-  if (!ts) return 'never'
+  if (!ts) return '从未'
   const diff = Date.now() - ts
-  if (Math.abs(diff) < 60_000) return 'just now'
-  return diff > 0 ? `${formatDistanceToNowStrict(new Date(ts))} ago` : `in ${formatDistanceToNowStrict(new Date(ts))}`
+  if (Math.abs(diff) < 60_000) return '刚刚'
+  return formatDistanceToNowStrict(new Date(ts), { locale: zhCN, addSuffix: true })
 }
 
 /** "Due in 3 days" / "4 days overdue" — the phrasing an order list needs. */
 export function formatDue(ts: number | null | undefined): { label: string; tone: 'overdue' | 'soon' | 'later' | 'none' } {
-  if (!ts) return { label: 'No due date', tone: 'none' }
+  if (!ts) return { label: "未设交期", tone: 'none' }
   const diff = ts - Date.now()
-  if (diff < 0) return { label: `${formatDistanceToNowStrict(new Date(ts))} overdue`, tone: 'overdue' }
-  if (diff < 3 * 86_400_000) return { label: `Due in ${formatDistanceToNowStrict(new Date(ts))}`, tone: 'soon' }
-  return { label: `Due ${formatDate(ts)}`, tone: 'later' }
+  if (diff < 0) return { label: `已逾期 ${formatDistanceToNowStrict(new Date(ts), { locale: zhCN })}`, tone: 'overdue' }
+  if (diff < 3 * 86_400_000) return { label: `剩余 ${formatDistanceToNowStrict(new Date(ts), { locale: zhCN })}`, tone: 'soon' }
+  return { label: `交期 ${formatDate(ts)}`, tone: 'later' }
 }
 
-export function pluralise(count: number, singular: string, plural?: string): string {
-  return `${count} ${count === 1 ? singular : (plural ?? `${singular}s`)}`
+export function pluralise(count: number, singular: string, _plural?: string): string {
+  const units: Record<string, string> = { item: '项物料', entry: '条记录', order: '张订单', component: '个组件', line: '行', location: '个库位', day: '天', part: '种物料', product: '种产品', field: '项', supplier: '家供应商' }
+  return `${count} ${units[singular] ?? singular}`
 }
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  planned: 'Planned',
-  in_production: 'In production',
-  completed: 'Completed',
-  cancelled: 'Cancelled'
+  draft: "草稿",
+  planned: "已计划",
+  in_production: "生产中",
+  completed: "已完成",
+  cancelled: "已取消"
 }
 
 export const MOVE_REASON_LABELS: Record<string, string> = {
-  purchase: 'Purchase received',
-  issue: 'Issued to order',
-  production: 'Production booked',
-  sale: 'Dispatched',
-  return: 'Return',
-  adjustment: 'Stock-take adjustment',
-  opening: 'Opening balance',
-  other: 'Other'
+  purchase: "采购入库",
+  issue: "订单领料",
+  production: "生产入库",
+  sale: "销售出库",
+  return: "退回",
+  adjustment: "盘点调整",
+  opening: "期初余额",
+  other: "其他"
 }

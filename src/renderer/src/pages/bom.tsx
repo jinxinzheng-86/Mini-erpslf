@@ -60,7 +60,7 @@ export function BomPage(): React.JSX.Element {
       window.api.bom.addLine(input),
     {
       invalidate: [qk.bomRoot, qk.ordersRoot, qk.plansRoot, qk.stats],
-      successMessage: 'Component added',
+      successMessage: "组件已添加",
       onSuccess: (result) => {
         if (result.ok) {
           setNewComponent('')
@@ -79,14 +79,14 @@ export function BomPage(): React.JSX.Element {
 
   const removeLine = useAppMutation((id: string) => window.api.bom.removeLine(id), {
     invalidate: [qk.bomRoot, qk.ordersRoot, qk.plansRoot, qk.stats],
-    successMessage: 'Component removed'
+    successMessage: "组件已移除"
   })
 
   const copyFrom = useAppMutation(
     ({ source, target }: { source: string; target: string }) => window.api.bom.copyFrom(source, target),
     {
       invalidate: [qk.bomRoot],
-      successMessage: (result) => `Copied ${pluralise(result.copied, 'component')}`
+      successMessage: (result) => `已复制 ${pluralise(result.copied, 'component')}`
     }
   )
 
@@ -103,9 +103,9 @@ export function BomPage(): React.JSX.Element {
       <div className="p-5">
         <EmptyState
           icon={FactoryIcon}
-          title="Nothing that gets made yet"
-          description="A bill of materials describes what something is made from. Add an item typed as a finished good or work in progress, then list its components here."
-          action={<Button onClick={() => useUiStore.getState().openItemForm(null, { type: 'FG' })}>Add a finished good</Button>}
+          title="暂无自制物料"
+          description="物料清单记录产品组成。请先添加成品或在制品，再列出组件。"
+          action={<Button onClick={() => useUiStore.getState().openItemForm(null, { type: 'FG' })}>添加成品</Button>}
         />
       </div>
     )
@@ -115,7 +115,7 @@ export function BomPage(): React.JSX.Element {
     <div className="space-y-4 p-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 space-y-1.5">
-          <Label>Finished good</Label>
+          <Label>成品</Label>
           <Select value={effectiveFg} onValueChange={setSelectedFg}>
             <SelectTrigger>
               <SelectValue />
@@ -139,7 +139,7 @@ export function BomPage(): React.JSX.Element {
           <SelectTrigger className="w-52">
             <span className="flex items-center gap-1.5 text-sm">
               <CopyIcon className="size-3.5" />
-              Copy from another product
+              从其他产品复制
             </span>
           </SelectTrigger>
           <SelectContent>
@@ -155,7 +155,7 @@ export function BomPage(): React.JSX.Element {
 
         <Button variant="outline" className="ml-auto gap-1.5" onClick={() => void window.api.bom.exportCsv()}>
           <DownloadIcon className="size-3.5" />
-          Export all
+          全部导出
         </Button>
       </div>
 
@@ -163,7 +163,7 @@ export function BomPage(): React.JSX.Element {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              Components of {fg?.code}
+              组件列表 {fg?.code}
               {!!lines?.length && (
                 <Badge variant="muted" className="h-4 px-1 text-[10px]">
                   {lines.length}
@@ -176,18 +176,18 @@ export function BomPage(): React.JSX.Element {
               <Skeleton className="h-32" />
             ) : !lines?.length ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No components yet. Add the first one below — quantities are per one unit of {fg?.code}.
+                暂无组件。请添加组件，数量按每单位产品填写 {fg?.code}.
               </p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-24">Code</TableHead>
-                    <TableHead>Component</TableHead>
-                    <TableHead className="w-14">Type</TableHead>
-                    <TableHead className="w-28 text-right">Per unit</TableHead>
-                    <TableHead className="w-20 text-right">Scrap %</TableHead>
-                    <TableHead className="w-28">Supplier</TableHead>
+                    <TableHead className="w-24">编码</TableHead>
+                    <TableHead>组件</TableHead>
+                    <TableHead className="w-14">类型</TableHead>
+                    <TableHead className="w-28 text-right">每单位</TableHead>
+                    <TableHead className="w-20 text-right">损耗率 %</TableHead>
+                    <TableHead className="w-28">供应商</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -232,7 +232,7 @@ export function BomPage(): React.JSX.Element {
                               <TrashIcon className="size-3.5" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Remove</TooltipContent>
+                          <TooltipContent>移除</TooltipContent>
                         </Tooltip>
                       </TableCell>
                     </TableRow>
@@ -245,10 +245,10 @@ export function BomPage(): React.JSX.Element {
 
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-52 flex-1 space-y-1.5">
-                <Label className="text-xs">Add component</Label>
+                <Label className="text-xs">添加组件</Label>
                 <Select value={newComponent} onValueChange={setNewComponent}>
                   <SelectTrigger className="h-8">
-                    <SelectValue placeholder="Choose an item" />
+                    <SelectValue placeholder="选择物料" />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
                     {candidates.map((item) => (
@@ -261,7 +261,7 @@ export function BomPage(): React.JSX.Element {
                 </Select>
               </div>
               <div className="w-24 space-y-1.5">
-                <Label className="text-xs">Per unit</Label>
+                <Label className="text-xs">每单位</Label>
                 <Input
                   className="h-8"
                   value={newQty}
@@ -271,7 +271,7 @@ export function BomPage(): React.JSX.Element {
                 />
               </div>
               <div className="w-24 space-y-1.5">
-                <Label className="text-xs">Scrap %</Label>
+                <Label className="text-xs">损耗率 %</Label>
                 <Input
                   className="h-8"
                   value={newScrap}
@@ -294,7 +294,7 @@ export function BomPage(): React.JSX.Element {
                 }
               >
                 <PlusIcon className="size-3.5" />
-                Add
+                添加
               </Button>
             </div>
           </CardContent>
@@ -305,12 +305,12 @@ export function BomPage(): React.JSX.Element {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-1.5 text-sm">
               <LayersIcon className="size-3.5" />
-              Requirement preview
+              需求预览
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">If we order this many</Label>
+              <Label className="text-xs">按此数量下单</Label>
               <Input value={previewQty} onChange={(e) => setPreviewQty(e.target.value)} inputMode="decimal" className="h-8" />
             </div>
 
@@ -319,13 +319,13 @@ export function BomPage(): React.JSX.Element {
                 <p className="flex items-start gap-1.5">
                   <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>
-                    This bill of materials contains a loop: {explosion.cycle.join(' → ')}. Remove one of those lines.
+                  物料清单存在循环：{explosion.cycle.join(' → ')}。请移除其中一行。
                   </span>
                 </p>
               </div>
             ) : !explosion?.lines.length ? (
               <p className="py-4 text-center text-xs text-muted-foreground">
-                Add components to see what an order would need.
+                添加组件后可查看订单用料。
               </p>
             ) : (
               <div className="space-y-1">
@@ -347,8 +347,8 @@ export function BomPage(): React.JSX.Element {
                 ))}
                 <Separator className="my-2" />
                 <p className="text-[11px] text-muted-foreground">
-                  {pluralise(explosion.lines.length, 'part')} to issue.
-                  {explosion.lines.some((l) => l.depth > 1) && ' Sub-assemblies are followed through to their parts.'}
+                  {pluralise(explosion.lines.length, 'part')} 待领用。
+                  {explosion.lines.some((l) => l.depth > 1) && ' 自动展开半成品组件。'}
                 </p>
               </div>
             )}

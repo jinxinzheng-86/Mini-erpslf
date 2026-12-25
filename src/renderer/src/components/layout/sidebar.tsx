@@ -24,21 +24,21 @@ export function Sidebar(): React.JSX.Element {
   const { data: stats } = useStats()
 
   const nav = [
-    { to: '/', label: 'Dashboard', icon: LayoutDashboardIcon, end: true },
-    { to: '/items', label: 'Items', icon: BoxesIcon, badge: stats?.belowReorderCount, badgeTone: 'warning' as const },
-    { to: '/bom', label: 'Bill of Materials', icon: FactoryIcon },
-    { to: '/orders', label: 'Orders', icon: ClipboardListIcon, badge: stats?.openOrderCount },
-    { to: '/ledger', label: 'Material Log', icon: ScrollTextIcon },
+    { to: '/', label: "仪表盘", icon: LayoutDashboardIcon, end: true },
+    { to: '/items', label: "物料", icon: BoxesIcon, badge: stats?.belowReorderCount, badgeTone: 'warning' as const },
+    { to: '/bom', label: "物料清单", icon: FactoryIcon },
+    { to: '/orders', label: "订单", icon: ClipboardListIcon, badge: stats?.openOrderCount },
+    { to: '/ledger', label: "库存流水", icon: ScrollTextIcon },
     {
       to: '/purchasing',
-      label: 'Purchasing',
+      label: "采购计划",
       icon: ShoppingCartIcon,
       badge: stats?.totalShortageLines,
       badgeTone: 'destructive' as const
     },
-    { to: '/locations', label: 'Locations', icon: MapPinIcon },
-    { to: '/suppliers', label: 'Suppliers', icon: TruckIcon },
-    { to: '/editables', label: 'Editables', icon: ListIcon }
+    { to: '/locations', label: "库位", icon: MapPinIcon },
+    { to: '/suppliers', label: "供应商", icon: TruckIcon },
+    { to: '/editables', label: "基础资料", icon: ListIcon }
   ]
 
   return (
@@ -86,7 +86,7 @@ export function Sidebar(): React.JSX.Element {
           }
         >
           <SettingsIcon className="size-4" />
-          Settings
+          设置
         </NavLink>
       </div>
     </aside>

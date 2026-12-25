@@ -11,6 +11,8 @@ import { itemsRepo } from '../src/main/db/items'
 import { bomRepo } from '../src/main/db/bom'
 import { ordersRepo } from '../src/main/db/orders'
 import { movesRepo } from '../src/main/db/moves'
+import { inventoryCostRepo } from '../src/main/db/inventory-cost'
+import { purchaseService } from '../src/main/services/purchase'
 import { settingsRepo } from '../src/main/db/settings'
 import { statsRepo } from '../src/main/db/stats'
 import { itemSuppliersRepo } from '../src/main/db/item-suppliers'
@@ -244,8 +246,12 @@ check('open order counted', ordersRepo.openCount() === 1)
 
 /* --------------------------------- moves -------------------------------- */
 
-const inward = movesRepo.create({ itemId: rm['RM-01']!, direction: 'in', qty: 1, reason: 'purchase' })
-check('inward accepted', inward.ok)
+// Synthetic fixture valuation for the purchase service.
+inventoryCostRepo.initialize({ itemId: rm['RM-01']!, quantity: '10', value: '100', basis: 'Test fixture' })
+const receipt = purchaseService.createDraft({ documentNo: 'TEST-RK', businessDate: Date.now(),
+  lines: [{ itemId: rm['RM-01']!, quantity: '1', unitCost: '10' }] })
+const inward = purchaseService.confirm(receipt.id)
+check('inward accepted', inward.status === 'confirmed')
 check('inward raises stock', movesRepo.stockFor(rm['RM-01']!) === 11)
 check('negative quantity is refused', !movesRepo.create({ itemId: rm['RM-01']!, direction: 'in', qty: -5 }).ok)
 check('zero quantity is refused', !movesRepo.create({ itemId: rm['RM-01']!, direction: 'in', qty: 0 }).ok)
@@ -259,24 +265,14 @@ check('outward accepted', out.ok)
 check('outward lowers stock', movesRepo.stockFor(rm['RM-02']!) === 8)
 check('issued-to-order is tracked', movesRepo.issuedToOrder(rm['RM-02']!, order.id) === 2)
 
-check('over-issue is blocked by default', !movesRepo.create({ itemId: rm['RM-03']!, direction: 'out', qty: 999 }).ok)
+check('ordinary out requires a cost document', !movesRepo.create({ itemId: rm['RM-03']!, direction: 'out', qty: 1 }).ok)
 settingsRepo.update({ blockNegativeStock: false })
-const negative = movesRepo.create({ itemId: rm['RM-03']!, direction: 'out', qty: 999 })
-check('over-issue is allowed once unblocked', negative.ok)
-check('and warns about it', !!negative.warning, negative.warning)
-check('negative stock is counted', movesRepo.negativeStockCount() === 1)
-movesRepo.void(negative.move!.id, 'smoke test correction')
-check('voiding restores the balance', movesRepo.stockFor(rm['RM-03']!) === 10)
-check('void needs a reason', !movesRepo.void(out.move!.id, '   ').ok)
-check('a voided entry cannot be voided twice', (() => {
-  movesRepo.void(out.move!.id, 'first')
-  return !movesRepo.void(out.move!.id, 'second').ok
-})())
-check('voiding an issue clears issued-to-order', movesRepo.issuedToOrder(rm['RM-02']!, order.id) === 0)
+check('production cannot over-issue even when legacy setting is off',
+  !movesRepo.create({ itemId: rm['RM-03']!, direction: 'out', qty: 999, reason: 'issue', orderId: order.id }).ok)
+check('legacy unknown-cost issue cannot be voided', !movesRepo.void(out.move!.id, 'correction').ok)
+check('legacy issue remains recorded', movesRepo.issuedToOrder(rm['RM-02']!, order.id) === 2)
 settingsRepo.update({ blockNegativeStock: true })
-
 check('ledger hides voided rows by default', movesRepo.list().items.every((m) => m.voidedAt === null))
-check('ledger can include voided rows', movesRepo.list({ includeVoided: true }).total > movesRepo.list().total)
 check('ledger filters by item', movesRepo.list({ itemId: rm['RM-01']! }).total === 1)
 check('ledger filters by direction', movesRepo.list({ direction: 'in' }).items.every((m) => m.direction === 'in'))
 check('ledger search matches the item code', movesRepo.list({ search: 'rm-01' }).total === 1)

@@ -3,10 +3,13 @@ import type { MoveInput } from '@shared/api'
 import { query, queryOne, run, transaction } from './connection'
 import { ids } from '../lib/ids'
 import { gt, round } from '../lib/num'
-import { settingsRepo } from './settings'
 import { plansRepo } from './plans'
 
 interface MoveRow {
+  cost_status: 'known' | 'unknown'
+  unit_cost_micros: number | null
+  amount_minor: number | null
+  reversal_of_id: string | null
   id: string
   moved_at: number
   direction: string
@@ -30,6 +33,10 @@ type JoinRow = MoveRow & {
 
 function toMove(r: MoveRow): StockMove {
   return {
+    costStatus: r.cost_status,
+    unitCostMicros: r.unit_cost_micros,
+    amountMinor: r.amount_minor,
+    reversalOfId: r.reversal_of_id,
     id: r.id,
     movedAt: r.moved_at,
     direction: r.direction as MoveDirection,
@@ -97,65 +104,62 @@ export const movesRepo = {
    * All three are caught here.
    */
   create(input: MoveInput): CreateMoveOutcome {
-    const qty = round(input.qty)
-    if (!(qty > 0)) {
-      return { ok: false, move: null, error: 'Quantity must be greater than zero. Use the other direction instead of a negative number.' }
+    if (input.direction === 'out' && !(input.reason === 'issue' && input.orderId)) {
+      return { ok: false, move: null, error: '普通出库请通过成本出库单确认' }
     }
-    if (input.direction !== 'in' && input.direction !== 'out') {
-      return { ok: false, move: null, error: 'Direction must be either inward or outward' }
+    if (input.direction === 'in' && (input.reason ?? 'purchase') === 'purchase') {
+      return { ok: false, move: null, error: '采购入库请通过采购单确认并提供采购单价' }
     }
-
-    const item = queryOne<{ id: string; code: string; name: string }>('SELECT id, code, name FROM items WHERE id = ?', [
-      input.itemId
-    ])
-    if (!item) return { ok: false, move: null, error: 'That item is not in the item master' }
-
-    if (input.orderId) {
-      const order = queryOne<{ id: string }>('SELECT id FROM orders WHERE id = ?', [input.orderId])
-      if (!order) return { ok: false, move: null, error: 'That order no longer exists' }
-    }
-
-    let warning: string | undefined
-    if (input.direction === 'out') {
-      const settings = settingsRepo.getAll()
-      const current = movesRepo.stockFor(input.itemId)
-      const after = round(current - qty)
-      if (after < 0) {
-        if (settings.blockNegativeStock) {
-          return {
-            ok: false,
-            move: null,
-            error: `${item.code} has ${current} in stock — issuing ${qty} would leave ${after}. Receive stock first, or turn off "block negative stock" in Settings.`
-          }
-        }
-        warning = `${item.code} is now at ${after}. Negative stock usually means a receipt was never logged.`
+    return transaction(() => {
+      const qty = round(input.qty)
+      if (!(qty > 0)) {
+        return { ok: false, move: null, error: "数量必须大于零，请切换入出库方向。" }
       }
-    }
+      if (input.direction !== 'in' && input.direction !== 'out') {
+        return { ok: false, move: null, error: "请选择入库或出库" }
+      }
 
-    const id = ids.move()
-    const now = Date.now()
-    run(
-      `INSERT INTO stock_moves (id, moved_at, direction, item_id, qty, reason, reference_no, order_id, remarks, voided_at, voided_reason, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)`,
-      [
-        id,
-        input.movedAt ?? now,
-        input.direction,
-        input.itemId,
-        qty,
-        input.reason ?? (input.direction === 'in' ? 'purchase' : 'issue'),
-        input.referenceNo?.trim() || null,
-        input.orderId ?? null,
-        input.remarks?.trim() || null,
-        now
-      ]
-    )
-    // The ledger is the only truth, so anything derived from it follows immediately.
-    // Leaving this to the caller made `already_issued` — and therefore every free-stock
-    // figure — silently stale whenever a move was written from a new code path.
-    if (input.orderId) plansRepo.refreshIssued(input.orderId)
+      const item = queryOne<{ id: string; code: string; name: string }>('SELECT id, code, name FROM items WHERE id = ?', [
+        input.itemId
+      ])
+      if (!item) return { ok: false, move: null, error: "物料不在档案中" }
 
-    return { ok: true, move: movesRepo.getWithItem(id), warning }
+      if (input.orderId) {
+        const order = queryOne<{ id: string }>('SELECT id FROM orders WHERE id = ?', [input.orderId])
+        if (!order) return { ok: false, move: null, error: "订单已不存在" }
+      }
+
+      if (input.direction === 'out') {
+        const current = movesRepo.stockFor(input.itemId)
+        if (round(current - qty) < 0)
+          return { ok: false, move: null, error: '库存不足，不能领料' }
+      }
+
+      const id = ids.move()
+      const now = Date.now()
+      run(
+        `INSERT INTO stock_moves (id, moved_at, direction, item_id, qty, reason, reference_no, order_id, remarks, voided_at, voided_reason, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)`,
+        [
+          id,
+          input.movedAt ?? now,
+          input.direction,
+          input.itemId,
+          qty,
+          input.reason ?? (input.direction === 'in' ? 'purchase' : 'issue'),
+          input.referenceNo?.trim() || null,
+          input.orderId ?? null,
+          input.remarks?.trim() || null,
+          now
+        ]
+      )
+      // The ledger is the only truth, so anything derived from it follows immediately.
+      // Leaving this to the caller made `already_issued` — and therefore every free-stock
+      // figure — silently stale whenever a move was written from a new code path.
+      if (input.orderId) plansRepo.refreshIssued(input.orderId)
+
+      return { ok: true, move: movesRepo.getWithItem(id) }
+    })
   },
 
   /** All-or-nothing batch. Used by issue-to-order and the CSV importer. */
@@ -180,17 +184,8 @@ export const movesRepo = {
    * Voids rather than deletes. A stock register whose history can be edited away is
    * not a register, so a mistake is struck through with a reason and stays visible.
    */
-  void(id: string, reason: string): { ok: boolean; error?: string } {
-    const move = movesRepo.get(id)
-    if (!move) return { ok: false, error: 'Ledger entry not found' }
-    if (move.voidedAt) return { ok: false, error: 'That entry is already voided' }
-    const trimmed = reason.trim()
-    if (!trimmed) return { ok: false, error: 'Give a reason so the ledger explains itself later' }
-
-    run('UPDATE stock_moves SET voided_at = ?, voided_reason = ? WHERE id = ?', [Date.now(), trimmed.slice(0, 500), id])
-    // Voiding an issue returns the material, so the plan's issued figure comes back down.
-    if (move.orderId) plansRepo.refreshIssued(move.orderId)
-    return { ok: true }
+  void(_id: string, _reason: string): { ok: boolean; error?: string } {
+    return { ok: false, error: '请通过成本冲销流程处理；历史未知成本需先人工核对' }
   },
 
   list(q: MoveQuery = {}): { items: StockMoveWithItem[]; total: number } {

@@ -3,6 +3,7 @@ import type { ItemInput } from '@shared/api'
 import { query, queryOne, run, transaction } from './connection'
 import { ids } from '../lib/ids'
 import { round } from '../lib/num'
+import { averageCostMicros, storedInteger } from '../lib/cost-math'
 import { itemSuppliersRepo } from './item-suppliers'
 
 interface ItemRow {
@@ -26,6 +27,9 @@ interface ItemRow {
 }
 
 type StockRow = ItemRow & {
+  cost_status: 'ready' | 'pending' | null
+  value_minor: number | null
+  quantity_scaled: number | null
   supplier_name: string | null
   preferred_supplier_id: string | null
   supplier_count: number | null
@@ -70,6 +74,10 @@ function toItemWithStock(r: StockRow): ItemWithStock {
   const reorderLevel = r.reorder_level
   return {
     ...toItem(r),
+    costStatus: r.cost_status ?? 'pending',
+    inventoryValueMinor: r.cost_status === 'ready' ? r.value_minor : null,
+    averageCostMicros: r.cost_status === 'ready' && r.quantity_scaled && r.value_minor != null
+      ? storedInteger(averageCostMicros(BigInt(r.value_minor), BigInt(r.quantity_scaled))) : null,
     supplierName: r.supplier_name,
     preferredSupplierId: r.preferred_supplier_id,
     supplierCount: r.supplier_count ?? 0,
@@ -105,13 +113,14 @@ const SELECT_WITH_STOCK = `
          ph.mime AS photo_mime, ph.thumb AS photo_thumb,
          pbx.label AS packing_box_label, pbx.empty_weight AS packing_box_empty_weight,
          st.total_inward, st.total_outward, st.current_stock, st.last_moved_at,
-         c.committed,
+         c.committed, cb.cost_status, cb.value_minor, cb.quantity_scaled,
          (SELECT COUNT(DISTINCT b.fg_item_id) FROM bom_lines b WHERE b.rm_item_id = i.id) AS used_in_bom_count
     FROM items i
     LEFT JOIN item_suppliers pref ON pref.item_id = i.id AND pref.is_preferred = 1
     LEFT JOIN suppliers s         ON s.id = pref.supplier_id
     LEFT JOIN item_photos ph      ON ph.item_id = i.id
     LEFT JOIN packing_boxes pbx   ON pbx.id = i.packing_box_id
+    LEFT JOIN item_cost_balances cb ON cb.item_id = i.id
     LEFT JOIN item_stock st       ON st.item_id = i.id
     LEFT JOIN item_committed c    ON c.item_id = i.id`
 
@@ -143,7 +152,7 @@ export const itemsRepo = {
 
   create(input: ItemInput): { item: Item; duplicate: boolean } {
     const code = input.code.trim()
-    if (!code) throw new Error('An item code is required')
+    if (!code) throw new Error("请填写物料编码")
     const name = input.name.trim() || code
 
     const existing = itemsRepo.byCode(code)
@@ -201,7 +210,7 @@ export const itemsRepo = {
 
     if (patch.code !== undefined) {
       const code = patch.code.trim()
-      if (!code) throw new Error('An item code is required')
+      if (!code) throw new Error("请填写物料编码")
       const clash = itemsRepo.byCode(code)
       if (clash && clash.id !== id) throw new Error(`${clash.name} already uses the code ${code}`)
       next.code = code
@@ -258,7 +267,7 @@ export const itemsRepo = {
    */
   remove(id: string): { ok: boolean; error?: string } {
     const item = itemsRepo.getPlain(id)
-    if (!item) return { ok: false, error: 'Item not found' }
+    if (!item) return { ok: false, error: "物料不存在" }
 
     const moves = queryOne<{ c: number }>('SELECT COUNT(*) AS c FROM stock_moves WHERE item_id = ?', [id])?.c ?? 0
     if (moves > 0) {

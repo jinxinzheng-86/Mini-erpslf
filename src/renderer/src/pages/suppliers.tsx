@@ -37,7 +37,7 @@ export function SuppliersPage(): React.JSX.Element {
 
   const remove = useAppMutation((id: string) => window.api.suppliers.remove(id), {
     invalidate: [qk.suppliersRoot, qk.itemsRoot, qk.purchasing],
-    successMessage: 'Supplier deleted',
+    successMessage: "供应商已删除",
     onSuccess: () => setConfirmDelete(null)
   })
 
@@ -49,13 +49,13 @@ export function SuppliersPage(): React.JSX.Element {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, contact, phone…"
+            placeholder="搜索名称、联系人、电话…"
             className="h-8 pl-8"
           />
         </div>
         <Button size="sm" className="h-8 gap-1.5" onClick={() => openSupplierForm()}>
           <PlusIcon className="size-3.5" />
-          New supplier
+          新建供应商
         </Button>
       </div>
 
@@ -69,19 +69,19 @@ export function SuppliersPage(): React.JSX.Element {
         ) : !suppliers?.length ? (
           <EmptyState
             icon={TruckIcon}
-            title={search ? 'No suppliers match' : 'No suppliers yet'}
-            description="Recording who sells each part is what turns a list of shortages into a list of phone calls."
-            action={<Button onClick={() => openSupplierForm()}>Add a supplier</Button>}
+            title={search ? "无匹配供应商" : "暂无供应商"}
+            description="为物料设置供应商后，可按供应商汇总采购需求。"
+            action={<Button onClick={() => openSupplierForm()}>添加供应商</Button>}
           />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead className="w-32">Phone</TableHead>
-                <TableHead className="w-40">Email</TableHead>
-                <TableHead className="w-24 text-right">Lead time</TableHead>
+                <TableHead>名称</TableHead>
+                <TableHead>联系人</TableHead>
+                <TableHead className="w-32">电话</TableHead>
+                <TableHead className="w-40">电子邮件</TableHead>
+                <TableHead className="w-24 text-right">交货周期</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -128,7 +128,7 @@ export function SuppliersPage(): React.JSX.Element {
                             <BoxesIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Show their parts in the item list</TooltipContent>
+                        <TooltipContent>在物料列表中显示其物料</TooltipContent>
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -141,7 +141,7 @@ export function SuppliersPage(): React.JSX.Element {
                             <PencilIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
+                        <TooltipContent>编辑</TooltipContent>
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -154,7 +154,7 @@ export function SuppliersPage(): React.JSX.Element {
                             <TrashIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Delete</TooltipContent>
+                        <TooltipContent>删除</TooltipContent>
                       </Tooltip>
                     </div>
                   </TableCell>
@@ -170,14 +170,13 @@ export function SuppliersPage(): React.JSX.Element {
       <AlertDialog open={!!confirmDelete} onOpenChange={(open) => !open && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {confirmDelete?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>删除 {confirmDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Items sourced from this supplier keep their part data and simply lose the supplier link — nothing in the
-              item master or the ledger is deleted.
+              解除供应商关联后，物料档案和库存流水仍保留。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
@@ -185,7 +184,7 @@ export function SuppliersPage(): React.JSX.Element {
                 if (confirmDelete) remove.mutate(confirmDelete.id)
               }}
             >
-              Delete
+              删除
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

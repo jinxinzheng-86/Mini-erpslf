@@ -15,18 +15,18 @@ export function TopBar(): React.JSX.Element {
 
       <Button variant="outline" size="sm" className="gap-1.5 no-drag" onClick={openPalette}>
         <SearchIcon className="size-3.5" />
-        <span className="text-xs text-muted-foreground">Find</span>
+        <span className="text-xs text-muted-foreground">搜索</span>
         <kbd className="ml-1 rounded border bg-muted px-1 font-mono text-[10px]">⌘K</kbd>
       </Button>
 
       <Button variant="outline" size="sm" className="gap-1.5 no-drag" onClick={() => openMoveForm()}>
         <ArrowDownUpIcon className="size-3.5" />
-        Record movement
+        记录库存变动
       </Button>
 
       <Button size="sm" className="gap-1.5 no-drag" onClick={() => openItemForm()}>
         <PlusIcon className="size-3.5" />
-        New item
+        新建物料
       </Button>
     </header>
   )

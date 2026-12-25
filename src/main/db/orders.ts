@@ -97,14 +97,14 @@ export const ordersRepo = {
 
   create(input: OrderInput): { order: Order; duplicate: boolean } {
     const orderNo = input.orderNo.trim()
-    if (!orderNo) throw new Error('An order number is required')
-    if (!(input.qtyOrdered > 0)) throw new Error('Order quantity must be greater than zero')
+    if (!orderNo) throw new Error("请填写订单编号")
+    if (!(input.qtyOrdered > 0)) throw new Error("订单数量必须大于零")
 
     const existing = ordersRepo.byNo(orderNo)
     if (existing) return { order: existing, duplicate: true }
 
     const item = queryOne<{ id: string; type: string }>('SELECT id, type FROM items WHERE id = ?', [input.fgItemId])
-    if (!item) throw new Error('That finished good is not in the item master')
+    if (!item) throw new Error("成品不在物料档案中")
 
     const now = Date.now()
     const id = ids.order()
@@ -141,7 +141,7 @@ export const ordersRepo = {
 
     if (patch.orderNo !== undefined) {
       const orderNo = patch.orderNo.trim()
-      if (!orderNo) throw new Error('An order number is required')
+      if (!orderNo) throw new Error("请填写订单编号")
       const clash = ordersRepo.byNo(orderNo)
       if (clash && clash.id !== id) throw new Error(`Order ${orderNo} already exists`)
       push('order_no', orderNo)
@@ -149,7 +149,7 @@ export const ordersRepo = {
     if (patch.orderDate !== undefined) push('order_date', patch.orderDate)
     if (patch.fgItemId !== undefined) push('fg_item_id', patch.fgItemId)
     if (patch.qtyOrdered !== undefined) {
-      if (!(patch.qtyOrdered > 0)) throw new Error('Order quantity must be greater than zero')
+      if (!(patch.qtyOrdered > 0)) throw new Error("订单数量必须大于零")
       push('qty_ordered', round(patch.qtyOrdered))
     }
     if (patch.status !== undefined) push('status', patch.status)
@@ -185,7 +185,7 @@ export const ordersRepo = {
   /** Refuses while the ledger still points at the order, so history cannot vanish. */
   remove(id: string): { ok: boolean; error?: string } {
     const order = ordersRepo.getPlain(id)
-    if (!order) return { ok: false, error: 'Order not found' }
+    if (!order) return { ok: false, error: "订单不存在" }
 
     const moves =
       queryOne<{ c: number }>('SELECT COUNT(*) AS c FROM stock_moves WHERE order_id = ? AND voided_at IS NULL', [id])

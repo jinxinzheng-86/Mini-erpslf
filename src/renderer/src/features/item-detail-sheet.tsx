@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CostInitialization } from './cost-initialization'
 import { Area, AreaChart, ResponsiveContainer, Tooltip as ChartTooltip, YAxis } from 'recharts'
 import {
   ArchiveIcon,
@@ -54,13 +55,13 @@ export function ItemDetailSheet({
     ({ id, archived }: { id: string; archived: boolean }) => window.api.items.setArchived(id, archived),
     {
       invalidate: [qk.itemsRoot, qk.stats],
-      successMessage: (_r, args) => (args.archived ? 'Item archived' : 'Item restored')
+      successMessage: (_r, args) => (args.archived ? "物料已归档" : "物料已恢复")
     }
   )
 
   const remove = useAppMutation((id: string) => window.api.items.remove(id), {
     invalidate: [qk.itemsRoot, qk.stats, qk.locationSummaries],
-    successMessage: 'Item deleted',
+    successMessage: "物料已删除",
     onSuccess: (result) => {
       if (result.ok) {
         setConfirmDelete(false)
@@ -88,7 +89,7 @@ export function ItemDetailSheet({
                 <ItemTypeBadge type={item.type} />
                 {item.archivedAt && (
                   <Badge variant="muted" className="h-5 px-1.5 text-[10px]">
-                    archived
+                    已归档
                   </Badge>
                 )}
               </div>
@@ -108,25 +109,25 @@ export function ItemDetailSheet({
               <div className="rounded-lg border p-3">
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">On hand</p>
+                    <p className="text-[11px] text-muted-foreground">现存量</p>
                     <p className={cn('text-xl font-semibold tabular-nums', item.currentStock < 0 && 'text-destructive')}>
                       {formatQty(item.currentStock)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Committed</p>
+                    <p className="text-[11px] text-muted-foreground">已预留</p>
                     <p className="text-xl font-semibold tabular-nums">{formatQty(item.committed)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Free</p>
+                    <p className="text-[11px] text-muted-foreground">可用</p>
                     <p className={cn('text-xl font-semibold tabular-nums', item.freeStock < 0 && 'text-destructive')}>
                       {formatQty(item.freeStock)}
                     </p>
                   </div>
                 </div>
                 <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                  {formatQty(item.openingStock)} opening + {formatQty(item.totalInward)} in −{' '}
-                  {formatQty(item.totalOutward)} out = {formatQty(item.currentStock)} {item.unit}
+                  {formatQty(item.openingStock)} 期初 + {formatQty(item.totalInward)} 入 −{' '}
+                  {formatQty(item.totalOutward)} 出 = {formatQty(item.currentStock)} {item.unit}
                 </p>
                 {item.reorderLevel > 0 && (
                   <p
@@ -135,10 +136,12 @@ export function ItemDetailSheet({
                       item.belowReorder ? 'font-medium text-amber-600' : 'text-muted-foreground'
                     )}
                   >
-                    {item.belowReorder ? 'Below' : 'Above'} the reorder level of {formatQty(item.reorderLevel, item.unit)}
+                    {item.belowReorder ? 'Below' : 'Above'} 补货点为 {formatQty(item.reorderLevel, item.unit)}
                   </p>
                 )}
               </div>
+
+              <CostInitialization key={item.id} itemId={item.id} quantity={item.currentStock} cost={detail.cost} />
 
               {/* 30-day balance: the ledger made visible. */}
               {detail.balanceHistory.length > 0 && (
@@ -166,18 +169,18 @@ export function ItemDetailSheet({
                       />
                     </AreaChart>
                   </ResponsiveContainer>
-                  <p className="text-center text-[10px] text-muted-foreground">Balance, last 30 days</p>
+                  <p className="text-center text-[10px] text-muted-foreground">近三十天库存余额</p>
                 </div>
               )}
 
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openMoveForm({ itemId: item.id, direction: 'in' })}>
                   <ArrowDownUpIcon className="size-3.5" />
-                  Record movement
+                  记录库存变动
                 </Button>
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openItemForm(item.id)}>
                   <PencilIcon className="size-3.5" />
-                  Edit
+                  编辑
                 </Button>
                 <Button
                   size="sm"
@@ -186,7 +189,7 @@ export function ItemDetailSheet({
                   onClick={() => archive.mutate({ id: item.id, archived: !item.archivedAt })}
                 >
                   <ArchiveIcon className="size-3.5" />
-                  {item.archivedAt ? 'Restore' : 'Archive'}
+                  {item.archivedAt ? "恢复" : 'Archive'}
                 </Button>
                 <Button
                   size="sm"
@@ -195,7 +198,7 @@ export function ItemDetailSheet({
                   onClick={() => setConfirmDelete(true)}
                 >
                   <TrashIcon className="size-3.5" />
-                  Delete
+                  删除
                 </Button>
               </div>
 
@@ -203,45 +206,45 @@ export function ItemDetailSheet({
 
               {/* --- the fields, each with what it is for --- */}
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <Field label="Unit" value={item.unit} />
+                <Field label="单位" value={item.unit} />
                 <Field
-                  label="Location"
+                  label="库位"
                   value={item.location}
                   icon={MapPinIcon}
-                  hint={item.location ? undefined : 'Set one to group pick lists'}
+                  hint={item.location ? undefined : "设置库位以分组拣料清单"}
                 />
                 <Field
-                  label="Preferred supplier"
+                  label="首选供应商"
                   value={detail.suppliers.find((s) => s.isPreferred)?.supplierName}
                   icon={TruckIcon}
-                  hint="No supplier recorded"
+                  hint="未设供应商"
                 />
                 <Field
-                  label="Other sources"
+                  label="其他供应来源"
                   value={
                     detail.suppliers.length > 1
                       ? detail.suppliers.filter((s) => !s.isPreferred).map((s) => s.supplierName).join(', ')
                       : null
                   }
-                  hint={detail.suppliers.length === 1 ? 'Only one source' : '—'}
+                  hint={detail.suppliers.length === 1 ? "仅一个供应来源" : '—'}
                 />
-                <Field label="Net weight" value={formatWeight(item.netWeight)} icon={ScaleIcon} />
-                <Field label="Gross weight" value={formatWeight(item.grossWeight)} />
+                <Field label="净重" value={formatWeight(item.netWeight)} icon={ScaleIcon} />
+                <Field label="毛重" value={formatWeight(item.grossWeight)} />
                 <Field
-                  label="Per box"
+                  label="每箱"
                   value={item.quantityPacked != null ? formatQty(item.quantityPacked, item.unit) : null}
                   icon={PackageIcon}
-                  hint={item.quantityPacked == null ? 'Set to get carton counts' : undefined}
+                  hint={item.quantityPacked == null ? "设置后可计算箱数" : undefined}
                 />
-                <Field label="Packing box" value={item.packingBoxLabel} icon={BoxIcon} />
-                <Field label="Rack" value={item.rack} hint="No rack set" />
-                <Field label="Last movement" value={item.lastMovedAt ? formatRelative(item.lastMovedAt) : 'never'} />
-                <Field label="Used in" value={item.usedInBomCount > 0 ? pluralise(item.usedInBomCount, 'product') : null} />
+                <Field label="包装箱" value={item.packingBoxLabel} icon={BoxIcon} />
+                <Field label="货架" value={item.rack} hint="未设货架" />
+                <Field label="最近变动" value={item.lastMovedAt ? formatRelative(item.lastMovedAt) : 'never'} />
+                <Field label="用于" value={item.usedInBomCount > 0 ? pluralise(item.usedInBomCount, 'product') : null} />
               </div>
 
               {item.notes && (
                 <div className="rounded-md bg-muted/40 p-2.5 text-sm">
-                  <p className="mb-1 text-[11px] text-muted-foreground">Notes</p>
+                  <p className="mb-1 text-[11px] text-muted-foreground">备注</p>
                   <p className="whitespace-pre-wrap">{item.notes}</p>
                 </div>
               )}
@@ -249,23 +252,23 @@ export function ItemDetailSheet({
               <Tabs defaultValue="ledger">
                 <TabsList className="w-full">
                   <TabsTrigger value="ledger" className="flex-1 text-xs">
-                    Ledger ({detail.recentMoves.length})
+                    流水（{detail.recentMoves.length})
                   </TabsTrigger>
                   <TabsTrigger value="suppliers" className="flex-1 text-xs">
-                    Suppliers ({detail.suppliers.length})
+                    供应商（{detail.suppliers.length}）
                   </TabsTrigger>
                   <TabsTrigger value="bom" className="flex-1 text-xs">
-                    Bill of materials
+                    物料清单
                   </TabsTrigger>
                   <TabsTrigger value="orders" className="flex-1 text-xs">
-                    Committed ({detail.commitments.length})
+                    已预留（{detail.commitments.length}）
                   </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="ledger" className="mt-3 space-y-1.5">
                   {detail.recentMoves.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                      Nothing logged yet. Opening stock is {formatQty(item.openingStock, item.unit)}.
+                      暂无流水。期初库存为 {formatQty(item.openingStock, item.unit)}.
                     </p>
                   ) : (
                     detail.recentMoves.map((move) => (
@@ -287,17 +290,17 @@ export function ItemDetailSheet({
                             </span>
                             {move.orderNo && (
                               <Badge variant="muted" className="h-4 px-1 text-[10px]">
-                                order {move.orderNo}
+                                订单 {move.orderNo}
                               </Badge>
                             )}
                           </div>
                           <p className="text-[11px] text-muted-foreground">
                             {formatDate(move.movedAt)}
-                            {move.referenceNo ? ` · ref ${move.referenceNo}` : ''}
+                            {move.referenceNo ? ` · 参考编号 ${move.referenceNo}` : ''}
                             {move.remarks ? ` · ${move.remarks}` : ''}
                           </p>
                           {move.voidedAt && (
-                            <p className="text-[11px] text-destructive">Voided: {move.voidedReason}</p>
+                            <p className="text-[11px] text-destructive">作废原因： {move.voidedReason}</p>
                           )}
                         </div>
                       </div>
@@ -308,8 +311,7 @@ export function ItemDetailSheet({
                 <TabsContent value="suppliers" className="mt-3 space-y-1.5">
                   {detail.suppliers.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                      No supplier recorded, so this part can never appear on a purchase list. Add one by editing the
-                      item.
+                      未设置供应商，无法列入采购清单。请编辑物料并添加。
                     </p>
                   ) : (
                     detail.suppliers.map((link) => (
@@ -319,10 +321,10 @@ export function ItemDetailSheet({
                           {link.isPreferred && <PreferredBadge />}
                         </div>
                         <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
-                          {link.supplierSku && <span>their no. {link.supplierSku}</span>}
-                          {link.unitPrice != null && <span>{link.unitPrice.toLocaleString()} per {item.unit}</span>}
+                          {link.supplierSku && <span>供应商编号 {link.supplierSku}</span>}
+                          {link.unitPrice != null && <span>{link.unitPrice.toLocaleString()} 每 {item.unit}</span>}
                           {link.effectiveLeadTimeDays != null && (
-                            <span>{pluralise(link.effectiveLeadTimeDays, 'day')} lead</span>
+                            <span>{pluralise(link.effectiveLeadTimeDays, 'day')} 交期</span>
                           )}
                           {link.supplierContact && <span>{link.supplierContact}</span>}
                           {link.supplierPhone && <span>{link.supplierPhone}</span>}
@@ -335,7 +337,7 @@ export function ItemDetailSheet({
                 <TabsContent value="bom" className="mt-3 space-y-3">
                   {detail.componentsOf.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-[11px] text-muted-foreground">Built from</p>
+                      <p className="mb-1.5 text-[11px] text-muted-foreground">组成组件</p>
                       <div className="space-y-1">
                         {detail.componentsOf.map((line) => (
                           <div key={line.id} className="flex items-center justify-between text-sm">
@@ -346,7 +348,7 @@ export function ItemDetailSheet({
                             <span className="tabular-nums">
                               {formatQty(line.qtyPerUnit, line.rmUnit)}
                               {line.scrapPercent > 0 && (
-                                <span className="ml-1 text-[11px] text-muted-foreground">+{line.scrapPercent}% scrap</span>
+                                <span className="ml-1 text-[11px] text-muted-foreground">+{line.scrapPercent}% 损耗</span>
                               )}
                             </span>
                           </div>
@@ -356,7 +358,7 @@ export function ItemDetailSheet({
                   )}
                   {detail.usedIn.length > 0 && (
                     <div>
-                      <p className="mb-1.5 text-[11px] text-muted-foreground">Goes into</p>
+                      <p className="mb-1.5 text-[11px] text-muted-foreground">用于生产</p>
                       <div className="space-y-1">
                         {detail.usedIn.map((line) => (
                           <div key={line.id} className="flex items-center justify-between text-sm">
@@ -364,7 +366,7 @@ export function ItemDetailSheet({
                               <ItemCode code={line.fgCode} />
                               <span className="truncate text-muted-foreground">{line.fgName}</span>
                             </span>
-                            <span className="tabular-nums">{formatQty(line.qtyPerUnit, line.rmUnit)} each</span>
+                            <span className="tabular-nums">{formatQty(line.qtyPerUnit, line.rmUnit)} 每件</span>
                           </div>
                         ))}
                       </div>
@@ -372,7 +374,7 @@ export function ItemDetailSheet({
                   )}
                   {detail.componentsOf.length === 0 && detail.usedIn.length === 0 && (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                      Not on any bill of materials.
+                      未用于任何物料清单。
                     </p>
                   )}
                 </TabsContent>
@@ -380,15 +382,15 @@ export function ItemDetailSheet({
                 <TabsContent value="orders" className="mt-3 space-y-1.5">
                   {detail.commitments.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                      No open order is holding this item.
+                      此物料未被未完成订单预留。
                     </p>
                   ) : (
                     detail.commitments.map((commitment) => (
                       <div key={commitment.orderId} className="flex items-center justify-between rounded-md border px-2.5 py-1.5 text-sm">
                         <div>
-                          <p className="font-medium">Order {commitment.orderNo}</p>
+                          <p className="font-medium">订单 {commitment.orderNo}</p>
                           <p className="text-[11px] text-muted-foreground">
-                            {commitment.dueDate ? `Due ${formatDate(commitment.dueDate)}` : 'No due date'}
+                            {commitment.dueDate ? `交期 ${formatDate(commitment.dueDate)}` : "未设交期"}
                           </p>
                         </div>
                         <span className="tabular-nums">{formatQty(commitment.qty, item.unit)}</span>
@@ -399,21 +401,20 @@ export function ItemDetailSheet({
               </Tabs>
 
               <p className="text-center text-[10px] text-muted-foreground">
-                Added {formatDateTime(item.createdAt)}
+                已添加 {formatDateTime(item.createdAt)}
               </p>
             </div>
 
             <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete {item.code}?</AlertDialogTitle>
+                  <AlertDialogTitle>删除 {item.code}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This cannot be undone. If the item has ledger history, bill-of-materials lines or orders, the
-                    delete will be refused — archive it instead, which keeps the history intact.
+                    删除不可撤销。有流水、物料清单或订单引用的物料无法删除，请使用归档保留历史。
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>取消</AlertDialogCancel>
                   <AlertDialogAction
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     onClick={(e) => {
@@ -421,7 +422,7 @@ export function ItemDetailSheet({
                       remove.mutate(item.id)
                     }}
                   >
-                    Delete
+                    删除
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

@@ -21,12 +21,12 @@ export type ItemType = 'RM' | 'WIP' | 'FG' | 'BOUGHT_OUT' | 'CONSUMABLE' | 'ASSE
 
 /** Ordered for display: roughly the path material takes through the building. */
 export const ITEM_TYPES: { value: ItemType; label: string; short: string; hint: string }[] = [
-  { value: 'RM', label: 'Raw material', short: 'RM', hint: 'Bought in and consumed to make something' },
-  { value: 'WIP', label: 'Work in progress', short: 'WIP', hint: 'A sub-assembly: made here, then used in something else' },
-  { value: 'FG', label: 'Finished good', short: 'FG', hint: 'Made here and sold' },
-  { value: 'BOUGHT_OUT', label: 'Bought out', short: 'BO', hint: 'Bought finished and resold without being made' },
-  { value: 'CONSUMABLE', label: 'Consumable', short: 'CONS', hint: 'Used up in production but not part of the product' },
-  { value: 'ASSET', label: 'Asset', short: 'ASSET', hint: 'Tooling or equipment that is held, not consumed' }
+  { value: 'RM', label: "原材料", short: 'RM', hint: "购入后用于生产" },
+  { value: 'WIP', label: "在制品", short: 'WIP', hint: "自行生产并用于其他产品的半成品" },
+  { value: 'FG', label: "成品", short: 'FG', hint: "自行生产并销售" },
+  { value: 'BOUGHT_OUT', label: "外购物品", short: 'BO', hint: "直接购入并转售" },
+  { value: 'CONSUMABLE', label: "消耗品", short: 'CONS', hint: "生产中消耗且不构成产品的物品" },
+  { value: 'ASSET', label: "资产", short: 'ASSET', hint: "长期持有的工具或设备" }
 ]
 
 /** Types a customer order can be raised against — things you sell or produce. */
@@ -116,6 +116,9 @@ export interface Item {
 
 /** An item with everything the stock screens need, computed from the ledger. */
 export interface ItemWithStock extends Item {
+  costStatus?: 'ready' | 'pending'
+  inventoryValueMinor?: number | null
+  averageCostMicros?: number | null
   /** The preferred supplier's name, or null when the item has no suppliers. */
   supplierName: string | null
   preferredSupplierId: string | null
@@ -299,6 +302,11 @@ export interface OrderWithItem extends Order {
 }
 
 export interface StockMove {
+  costStatus?: 'known' | 'unknown'
+  unitCostMicros?: number | null
+  amountMinor?: number | null
+  reversalOfId?: string | null
+
   id: string
   movedAt: number
   direction: MoveDirection

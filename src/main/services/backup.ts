@@ -1,6 +1,9 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { getDb, getDbPath, settingsRepo } from '../db'
+import { DatabaseSync } from 'node:sqlite'
+import { getDb, getDbPath } from '../db/connection'
+import { settingsRepo } from '../db/settings'
+import { LATEST_VERSION } from '../db/schema'
 import { log, errText } from '../lib/log'
 
 export interface BackupInfo {
@@ -72,12 +75,32 @@ export function pruneBackups(userDataPath: string): number {
   return removed
 }
 
-/** Copies a chosen backup over the live database; the app must restart afterwards. */
-export function stageRestore(backupPath: string): { ok: boolean; error?: string } {
-  if (!existsSync(backupPath)) return { ok: false, error: 'That backup file no longer exists' }
+/** Check a standalone snapshot without opening or modifying the current database. */
+export function validateBackup(path: string): void {
+  const snapshot = new DatabaseSync(path, { readOnly: true })
   try {
+    const check = snapshot.prepare('PRAGMA integrity_check').all()
+    const version = Number(snapshot.prepare('PRAGMA user_version').get()?.user_version ?? 0)
+    const tables = snapshot.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('items','stock_moves','orders')").all()
+    if (check.length !== 1 || check[0]?.integrity_check !== 'ok' || version < 1 || version > LATEST_VERSION || tables.length !== 3) {
+      throw new Error('备份文件无效或数据库版本不受支持')
+    }
+    if (snapshot.prepare('PRAGMA foreign_key_check').all().length) throw new Error('备份文件存在关联数据异常')
+  } finally {
+    snapshot.close()
+  }
+}
+
+/** Stage a validated snapshot; the app must restart afterwards. */
+export function stageRestore(backupPath: string): { ok: boolean; error?: string } {
+  if (!existsSync(backupPath)) return { ok: false, error: '备份文件不存在' }
+  try {
+    validateBackup(backupPath)
     const live = getDbPath()
-    copyFileSync(backupPath, `${live}.restore`)
+    const staged = `${live}.restore-new`
+    copyFileSync(backupPath, staged)
+    validateBackup(staged)
+    renameSync(staged, `${live}.restore`)
     return { ok: true }
   } catch (err) {
     return { ok: false, error: errText(err) }
@@ -89,11 +112,25 @@ export function applyPendingRestore(dbPath: string): boolean {
   const staged = `${dbPath}.restore`
   if (!existsSync(staged)) return false
   try {
+    validateBackup(staged)
+    const replacement = `${dbPath}.replacement`
+    copyFileSync(staged, replacement)
+    validateBackup(replacement)
+    // Keep the previous database for recovery if replacement fails.
+    const previous = `${dbPath}.before-restore-${Date.now()}`
+    if (existsSync(dbPath)) {
+      const current = new DatabaseSync(dbPath)
+      try {
+        const checkpoint = current.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()
+        if (Number(checkpoint?.busy ?? 0) !== 0) throw new Error('当前数据库正在使用，无法安全恢复')
+      } finally { current.close() }
+      copyFileSync(dbPath, previous)
+    }
     for (const suffix of ['-wal', '-shm']) {
       const sidecar = `${dbPath}${suffix}`
       if (existsSync(sidecar)) rmSync(sidecar, { force: true })
     }
-    copyFileSync(staged, dbPath)
+    renameSync(replacement, dbPath)
     rmSync(staged, { force: true })
     log.info('backup', 'restored database from staged backup')
     return true

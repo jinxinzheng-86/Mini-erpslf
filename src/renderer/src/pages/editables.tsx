@@ -39,10 +39,9 @@ export function EditablesPage(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-5">
       <div>
-        <h1 className="text-sm font-medium">Editables</h1>
+        <h1 className="text-sm font-medium">基础资料</h1>
         <p className="text-xs text-muted-foreground">
-          Lists you define once and then choose from when adding items. Keeping them as lists means the same thing is
-          always spelled the same way, and can be counted.
+          统一维护基础资料，新增物料时可直接选择，便于统计。
         </p>
       </div>
       <PackingBoxesSection />
@@ -63,7 +62,7 @@ function PackingBoxesSection(): React.JSX.Element {
       window.api.editables.packingBoxes.create(input),
     {
       invalidate,
-      successMessage: (result) => (result.box ? `${result.box.label} added` : null),
+      successMessage: (result) => (result.box ? `${result.box.label} 已添加` : null),
       onSuccess: (result) => {
         if (result.ok) setAdding(false)
       }
@@ -75,7 +74,7 @@ function PackingBoxesSection(): React.JSX.Element {
       window.api.editables.packingBoxes.update(id, patch),
     {
       invalidate,
-      successMessage: 'Box updated',
+      successMessage: "包装箱已更新",
       onSuccess: (result) => {
         if (result.ok) setEditing(null)
       }
@@ -84,7 +83,7 @@ function PackingBoxesSection(): React.JSX.Element {
 
   const remove = useAppMutation((id: string) => window.api.editables.packingBoxes.remove(id), {
     invalidate,
-    successMessage: 'Box removed'
+    successMessage: "包装箱已移除"
   })
 
   const active = boxes ?? []
@@ -94,7 +93,7 @@ function PackingBoxesSection(): React.JSX.Element {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-sm">
           <BoxIcon className="size-3.5" />
-          Packing box sizes
+          包装箱规格
           {active.length > 0 && (
             <Badge variant="muted" className="h-4 px-1 text-[10px]">
               {active.length}
@@ -105,12 +104,12 @@ function PackingBoxesSection(): React.JSX.Element {
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
-            Chosen on each item, and used to work out how many cartons an order ships as.
+            在物料中选择，用于计算订单箱数。
           </p>
           <div className="flex items-center gap-1.5">
             <Switch id="archived" checked={showArchived} onCheckedChange={setShowArchived} />
             <Label htmlFor="archived" className="text-xs text-muted-foreground">
-              Show archived
+              显示归档
             </Label>
           </div>
         </div>
@@ -120,18 +119,18 @@ function PackingBoxesSection(): React.JSX.Element {
         ) : active.length === 0 ? (
           <EmptyState
             icon={BoxIcon}
-            title="No box sizes yet"
-            description="Add the cartons and crates you pack in. Each one becomes a choice on the item form."
-            action={<Button onClick={() => setAdding(true)}>Add a box size</Button>}
+            title="暂无包装箱规格"
+            description="添加包装箱规格，物料表单中即可选择。"
+            action={<Button onClick={() => setAdding(true)}>添加包装箱规格</Button>}
           />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="w-40">Dimensions</TableHead>
-                <TableHead className="w-24 text-right">Empty weight</TableHead>
-                <TableHead className="w-24 text-right">Used by</TableHead>
+                <TableHead>名称</TableHead>
+                <TableHead className="w-40">尺寸</TableHead>
+                <TableHead className="w-24 text-right">空箱重量</TableHead>
+                <TableHead className="w-24 text-right">使用方</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -154,7 +153,7 @@ function PackingBoxesSection(): React.JSX.Element {
                       {box.label}
                       {box.archivedAt && (
                         <Badge variant="muted" className="ml-2 h-4 px-1 text-[10px]">
-                          archived
+                          已归档
                         </Badge>
                       )}
                       {box.notes && <p className="text-[11px] text-muted-foreground">{box.notes}</p>}
@@ -178,7 +177,7 @@ function PackingBoxesSection(): React.JSX.Element {
                               <PencilIcon className="size-3.5" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Edit</TooltipContent>
+                          <TooltipContent>编辑</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -197,8 +196,8 @@ function PackingBoxesSection(): React.JSX.Element {
                           </TooltipTrigger>
                           <TooltipContent>
                             {box.archivedAt
-                              ? 'Restore to the dropdown'
-                              : 'Hide from new items, keep on existing ones'}
+                              ? "恢复到下拉列表"
+                              : "新物料中隐藏，保留已有记录"}
                           </TooltipContent>
                         </Tooltip>
                         <Tooltip>
@@ -213,7 +212,7 @@ function PackingBoxesSection(): React.JSX.Element {
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            {box.itemCount > 0 ? 'In use — archive it instead' : 'Delete'}
+                            {box.itemCount > 0 ? "正在使用，请归档" : "删除"}
                           </TooltipContent>
                         </Tooltip>
                       </div>
@@ -233,7 +232,7 @@ function PackingBoxesSection(): React.JSX.Element {
               <Separator />
               <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setAdding(true)}>
                 <PlusIcon className="size-3.5" />
-                Add a box size
+                添加包装箱规格
               </Button>
             </>
           )
@@ -260,7 +259,7 @@ function BoxUsage({ box }: { box: PackingBox }): React.JSX.Element {
         {(items ?? []).map((item) => (
           <p key={item.id} className="text-[11px] text-muted-foreground">
             <span className="font-mono">{item.code}</span>
-            {item.quantityPacked != null ? ` · ${formatQty(item.quantityPacked)}/box` : ''}
+            {item.quantityPacked != null ? ` · ${formatQty(item.quantityPacked)} /箱` : ''}
           </p>
         ))}
       </CollapsibleContent>
@@ -304,17 +303,17 @@ function BoxForm({
     <div className="space-y-3 rounded-md border bg-muted/30 p-3">
       <div className="flex items-center gap-1.5 text-xs font-medium">
         <ListIcon className="size-3.5" />
-        {initial ? `Edit ${initial.label}` : 'New box size'}
+        {initial ? `编辑 ${initial.label}` : "新建包装箱规格"}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[2fr_repeat(4,1fr)]">
         <div className="space-y-1">
-          <Label className="text-[10px] text-muted-foreground">Name</Label>
+          <Label className="text-[10px] text-muted-foreground">名称</Label>
           <Input
             className="h-8"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder={derived ? 'From dimensions' : 'Carton 300×200×150'}
+            placeholder={derived ? "根据尺寸" : 'Carton 300×200×150'}
             autoFocus
           />
         </div>
@@ -331,13 +330,13 @@ function BoxForm({
           </div>
         ))}
         <div className="space-y-1">
-          <Label className="text-[10px] text-muted-foreground">Empty (kg)</Label>
+          <Label className="text-[10px] text-muted-foreground">空箱（千克）</Label>
           <Input className="h-8" value={weight} onChange={(e) => setWeight(e.target.value)} inputMode="decimal" />
         </div>
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        The empty weight is added to shipping weight once per carton, so a freight figure includes the packaging.
+        每箱空箱重量计入运输毛重。
       </p>
 
       <div className="flex gap-2">
@@ -355,10 +354,10 @@ function BoxForm({
             })
           }
         >
-          {initial ? 'Save' : 'Add'}
+          {initial ? 'Save' : "添加"}
         </Button>
         <Button size="sm" variant="ghost" className="h-7" onClick={onCancel} disabled={busy}>
-          Cancel
+          取消
         </Button>
       </div>
     </div>

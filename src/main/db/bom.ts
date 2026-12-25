@@ -150,8 +150,8 @@ export const bomRepo = {
     scrapPercent?: number
     notes?: string | null
   }): { ok: boolean; error?: string } {
-    if (input.fgItemId === input.rmItemId) return { ok: false, error: 'An item cannot be a component of itself' }
-    if (!(input.qtyPerUnit > 0)) return { ok: false, error: 'Quantity per unit must be greater than zero' }
+    if (input.fgItemId === input.rmItemId) return { ok: false, error: "物料不能作为自身的组件" }
+    if (!(input.qtyPerUnit > 0)) return { ok: false, error: "单位用量必须大于零" }
 
     const cycle = bomRepo.findCycle(input.fgItemId, input.rmItemId)
     if (cycle) {
@@ -163,7 +163,7 @@ export const bomRepo = {
       [input.fgItemId, input.rmItemId]
     )
     if (existing) {
-      return { ok: false, error: 'That component is already on this bill of materials — edit the quantity instead' }
+      return { ok: false, error: "组件已存在，请编辑其数量" }
     }
 
     const now = Date.now()
@@ -188,9 +188,9 @@ export const bomRepo = {
     id: string,
     patch: { qtyPerUnit?: number; scrapPercent?: number; notes?: string | null }
   ): { ok: boolean; error?: string } {
-    if (!bomRepo.get(id)) return { ok: false, error: 'Bill-of-materials line not found' }
+    if (!bomRepo.get(id)) return { ok: false, error: "物料清单行不存在" }
     if (patch.qtyPerUnit !== undefined && !(patch.qtyPerUnit > 0)) {
-      return { ok: false, error: 'Quantity per unit must be greater than zero' }
+      return { ok: false, error: "单位用量必须大于零" }
     }
 
     const sets: string[] = []
@@ -226,9 +226,9 @@ export const bomRepo = {
   ): { ok: boolean; error?: string } {
     const seen = new Set<string>()
     for (const line of lines) {
-      if (line.rmItemId === fgItemId) return { ok: false, error: 'An item cannot be a component of itself' }
-      if (!(line.qtyPerUnit > 0)) return { ok: false, error: 'Every component needs a quantity greater than zero' }
-      if (seen.has(line.rmItemId)) return { ok: false, error: 'The same component is listed twice' }
+      if (line.rmItemId === fgItemId) return { ok: false, error: "物料不能作为自身的组件" }
+      if (!(line.qtyPerUnit > 0)) return { ok: false, error: "组件数量必须大于零" }
+      if (seen.has(line.rmItemId)) return { ok: false, error: "组件重复" }
       seen.add(line.rmItemId)
     }
 
@@ -252,9 +252,9 @@ export const bomRepo = {
 
   /** Clones one finished good's components onto another — most variants differ slightly. */
   copyFrom(sourceFgItemId: string, targetFgItemId: string): { ok: boolean; copied: number; error?: string } {
-    if (sourceFgItemId === targetFgItemId) return { ok: false, copied: 0, error: 'Source and target are the same item' }
+    if (sourceFgItemId === targetFgItemId) return { ok: false, copied: 0, error: "源物料与目标物料相同" }
     const source = bomRepo.list(sourceFgItemId)
-    if (!source.length) return { ok: false, copied: 0, error: 'That item has no components to copy' }
+    if (!source.length) return { ok: false, copied: 0, error: "此物料没有可复制的组件" }
 
     return transaction(() => {
       let copied = 0

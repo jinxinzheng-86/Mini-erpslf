@@ -172,9 +172,9 @@ export const itemSuppliersRepo = {
    */
   attach(itemId: string, supplierId: string, input: LinkInput = {}): { ok: boolean; error?: string } {
     const item = queryOne<{ id: string }>('SELECT id FROM items WHERE id = ?', [itemId])
-    if (!item) return { ok: false, error: 'That item no longer exists' }
+    if (!item) return { ok: false, error: "物料已不存在" }
     const supplier = queryOne<{ id: string }>('SELECT id FROM suppliers WHERE id = ?', [supplierId])
-    if (!supplier) return { ok: false, error: 'That supplier no longer exists' }
+    if (!supplier) return { ok: false, error: "供应商已不存在" }
 
     return transaction(() => {
       const existing = itemSuppliersRepo.find(itemId, supplierId)
@@ -214,7 +214,7 @@ export const itemSuppliersRepo = {
 
   update(id: string, input: LinkInput): { ok: boolean; error?: string } {
     const link = itemSuppliersRepo.get(id)
-    if (!link) return { ok: false, error: 'That supplier link no longer exists' }
+    if (!link) return { ok: false, error: "供应商关联已不存在" }
 
     return transaction(() => {
       const sets: string[] = []
@@ -251,7 +251,7 @@ export const itemSuppliersRepo = {
   /** Makes one supplier the preferred source, demoting whichever held it. */
   setPreferred(itemId: string, supplierId: string): { ok: boolean; error?: string } {
     const link = itemSuppliersRepo.find(itemId, supplierId)
-    if (!link) return { ok: false, error: 'That supplier is not linked to this item' }
+    if (!link) return { ok: false, error: "该供应商未关联此物料" }
 
     return transaction(() => {
       const now = Date.now()
@@ -267,7 +267,7 @@ export const itemSuppliersRepo = {
    */
   detach(id: string): { ok: boolean; error?: string } {
     const link = itemSuppliersRepo.get(id)
-    if (!link) return { ok: false, error: 'That supplier link no longer exists' }
+    if (!link) return { ok: false, error: "供应商关联已不存在" }
 
     return transaction(() => {
       run('DELETE FROM item_suppliers WHERE id = ?', [id])
@@ -289,7 +289,7 @@ export const itemSuppliersRepo = {
   ): { ok: boolean; error?: string } {
     const seen = new Set<string>()
     for (const link of links) {
-      if (seen.has(link.supplierId)) return { ok: false, error: 'The same supplier is listed twice' }
+      if (seen.has(link.supplierId)) return { ok: false, error: "供应商重复" }
       seen.add(link.supplierId)
     }
 

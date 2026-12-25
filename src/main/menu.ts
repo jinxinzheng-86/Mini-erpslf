@@ -19,7 +19,7 @@ export function buildAppMenu(
             submenu: [
               { role: 'about' },
               { type: 'separator' },
-              { label: 'Settings…', accelerator: 'Cmd+,', click: go('settings') },
+              { label: '设置…', accelerator: 'Cmd+,', click: go('settings') },
               { type: 'separator' },
               { role: 'hide' },
               { role: 'hideOthers' },
@@ -30,20 +30,20 @@ export function buildAppMenu(
         ] as MenuItemConstructorOptions[])
       : []),
     {
-      label: 'File',
+      label: '文件',
       submenu: [
-        { label: 'New Item…', accelerator: 'CmdOrCtrl+N', click: go('new-item') },
-        { label: 'New Order…', accelerator: 'CmdOrCtrl+Shift+O', click: go('new-order') },
-        { label: 'Record Stock Movement…', accelerator: 'CmdOrCtrl+M', click: go('new-move') },
+        { label: '新建物料…', accelerator: 'CmdOrCtrl+N', click: go('new-item') },
+        { label: '新建订单…', accelerator: 'CmdOrCtrl+Shift+O', click: go('new-order') },
+        { label: '记录库存变动…', accelerator: 'CmdOrCtrl+M', click: go('new-move') },
         { type: 'separator' },
-        { label: 'Export Stock Register…', click: () => broadcast('nav:goto', { page: 'items' }) },
+        { label: '查看库存登记…', click: () => broadcast('nav:goto', { page: 'items' }) },
         { type: 'separator' },
-        ...(isMac ? [] : ([{ label: 'Settings…', accelerator: 'Ctrl+,', click: go('settings') }] as MenuItemConstructorOptions[])),
+        ...(isMac ? [] : ([{ label: '设置…', accelerator: 'Ctrl+,', click: go('settings') }] as MenuItemConstructorOptions[])),
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },
     {
-      label: 'Edit',
+      label: '编辑',
       submenu: [
         { role: 'undo' },
         { role: 'redo' },
@@ -53,26 +53,26 @@ export function buildAppMenu(
         { role: 'paste' },
         { role: 'selectAll' },
         { type: 'separator' },
-        { label: 'Find Item…', accelerator: 'CmdOrCtrl+F', click: go('search') },
-        { label: 'Quick Open…', accelerator: 'CmdOrCtrl+K', click: go('palette') }
+        { label: '查找物料…', accelerator: 'CmdOrCtrl+F', click: go('search') },
+        { label: '快速搜索…', accelerator: 'CmdOrCtrl+K', click: go('palette') }
       ]
     },
     {
-      label: 'Go',
+      label: '导航',
       submenu: [
-        { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
-        { label: 'Items', accelerator: 'CmdOrCtrl+2', click: go('items') },
-        { label: 'Bill of Materials', accelerator: 'CmdOrCtrl+3', click: go('bom') },
-        { label: 'Orders', accelerator: 'CmdOrCtrl+4', click: go('orders') },
-        { label: 'Material Log', accelerator: 'CmdOrCtrl+5', click: go('ledger') },
-        { label: 'Purchasing', accelerator: 'CmdOrCtrl+6', click: go('purchasing') },
-        { label: 'Locations', accelerator: 'CmdOrCtrl+7', click: go('locations') },
-        { label: 'Suppliers', accelerator: 'CmdOrCtrl+8', click: go('suppliers') },
-        { label: 'Editables', accelerator: 'CmdOrCtrl+9', click: go('editables') }
+        { label: '仪表盘', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
+        { label: '物料', accelerator: 'CmdOrCtrl+2', click: go('items') },
+        { label: '物料清单', accelerator: 'CmdOrCtrl+3', click: go('bom') },
+        { label: '订单', accelerator: 'CmdOrCtrl+4', click: go('orders') },
+        { label: '库存流水', accelerator: 'CmdOrCtrl+5', click: go('ledger') },
+        { label: '采购计划', accelerator: 'CmdOrCtrl+6', click: go('purchasing') },
+        { label: '库位', accelerator: 'CmdOrCtrl+7', click: go('locations') },
+        { label: '供应商', accelerator: 'CmdOrCtrl+8', click: go('suppliers') },
+        { label: '基础资料', accelerator: 'CmdOrCtrl+9', click: go('editables') }
       ]
     },
     {
-      label: 'View',
+      label: '视图',
       submenu: [
         { role: 'reload' },
         { role: 'toggleDevTools' },
@@ -85,20 +85,20 @@ export function buildAppMenu(
       ]
     },
     {
-      role: 'window',
+      label: '窗口',
       submenu: [{ role: 'minimize' }, { role: 'zoom' }, ...(isMac ? [{ role: 'front' as const }] : [])]
     },
     {
-      role: 'help',
+      label: '帮助',
       submenu: [
         {
-          label: 'Show Log File',
+          label: '查看日志文件',
           click: () => {
             const win = getWindow()
             if (win) win.webContents.send('nav:goto', { page: 'settings' })
           }
         },
-        { label: 'Learn More', click: () => void shell.openExternal('https://github.com') }
+        { label: '了解更多', click: () => void shell.openExternal('https://github.com') }
       ]
     }
   ]
