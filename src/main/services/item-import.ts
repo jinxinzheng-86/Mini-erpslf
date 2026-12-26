@@ -13,7 +13,7 @@ import type { ItemType } from '@shared/types'
 import type { ItemInput } from '@shared/api'
 import type { ItemImportCounts, ItemImportMode, ItemImportPreview, ItemImportPreviewRow, ItemImportResult } from '@shared/item-import'
 import {
-  COMMON_ITEM_UNITS, ITEM_IMPORT_CLEARABLE_FIELDS, ITEM_IMPORT_HEADERS, ITEM_IMPORT_SHEET
+  COMMON_ITEM_UNITS, ITEM_IMPORT_CLEARABLE_FIELDS, ITEM_IMPORT_HEADERS, ITEM_IMPORT_REQUIRED_HEADERS, ITEM_IMPORT_SHEET
 } from '@shared/item-import'
 import { ITEM_TYPES } from '@shared/types'
 
@@ -61,7 +61,7 @@ function readRawRows(file: string): RawImportRow[] {
     if (colByHeader.has(name)) throw new Error('表头不匹配：存在重复列「' + name + '」')
     colByHeader.set(name, letter)
   }
-  const missing = ITEM_IMPORT_HEADERS.filter((name) => !colByHeader.has(name))
+  const missing = ITEM_IMPORT_REQUIRED_HEADERS.filter((name) => !colByHeader.has(name))
   if (missing.length) throw new Error('表头不匹配：缺少列「' + missing.join('」「') + '」')
   const rows: RawImportRow[] = []
   const rowNumbers = [...sheet.keys()].filter((row) => row >= 2).sort((a, b) => a - b)
@@ -69,7 +69,8 @@ function readRawRows(file: string): RawImportRow[] {
     const cells: Record<string, string> = {}
     let nonBlank = false
     for (const name of ITEM_IMPORT_HEADERS) {
-      const value = (sheet.get(rowNumber)?.get(colByHeader.get(name)!) ?? '').trim()
+      const letter = colByHeader.get(name)
+      const value = (letter ? sheet.get(rowNumber)?.get(letter) ?? '' : '').trim()
       cells[name] = value
       if (value) nonBlank = true
     }
@@ -204,6 +205,8 @@ function planRows(rows: RawImportRow[], mode: ItemImportMode): ImportPlan {
     const spec = cleared('规格型号') ? null : (value('规格型号') || current?.specification || null)
     const sourceCategory = cleared('原始商品类别') ? null : (value('原始商品类别') || current?.sourceCategory || null)
     const notes = cleared('备注') ? null : (value('备注') || current?.notes || null)
+    const location = cleared('库位') ? null : (value('库位') || current?.location || null)
+    const rack = cleared('货架') ? null : (value('货架') || current?.rack || null)
 
     if (!current) {
       let type = typeInput
@@ -234,7 +237,7 @@ function planRows(rows: RawImportRow[], mode: ItemImportMode): ImportPlan {
       }
       const reorderLevel = cleared('补货预警数量') ? 0 : (reorderInput ?? 0)
       const input: ItemInput = {
-        code, name: nameInput || code, unit, type, specification: spec, sourceCategory, notes,
+        code, name: nameInput || code, unit, type, specification: spec, sourceCategory, notes, location, rack,
         reorderLevel, categoryPending, unitPending
       }
       newCount++
@@ -261,6 +264,8 @@ function planRows(rows: RawImportRow[], mode: ItemImportMode): ImportPlan {
     if (nextType !== current.type) { fields.push('物料类型'); patch.type = nextType }
     if (sourceCategory !== (current.sourceCategory ?? null)) { fields.push('原始商品类别'); patch.sourceCategory = sourceCategory }
     if (notes !== (current.notes ?? null)) { fields.push('备注'); patch.notes = notes }
+    if (location !== (current.location ?? null)) { fields.push('库位'); patch.location = location }
+    if (rack !== (current.rack ?? null)) { fields.push('货架'); patch.rack = rack }
     if (nextReorder !== current.reorderLevel) { fields.push('补货预警数量'); patch.reorderLevel = nextReorder }
     if (nextCategoryPending !== !!current.categoryPending) { fields.push('待分类状态'); patch.categoryPending = nextCategoryPending }
     if (nextUnitPending !== !!current.unitPending) { fields.push('待确认单位状态'); patch.unitPending = nextUnitPending }

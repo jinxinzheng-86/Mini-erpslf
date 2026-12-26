@@ -15,12 +15,13 @@ export function itemTemplateSheets(items: ItemWithStock[]): XlsxSheet[] {
       item.code, item.name, item.specification ?? '', item.unit,
       ITEM_TYPES.find((type) => type.value === item.type)?.label ?? item.type,
       item.sourceCategory ?? '', item.notes ?? '', item.reorderLevel,
-      item.supplierName ?? '', item.categoryPending ? '是' : '否', item.unitPending ? '是' : '否', ''
+      item.supplierName ?? '', item.categoryPending ? '是' : '否', item.unitPending ? '是' : '否',
+      item.location ?? '', item.rack ?? '', ''
     ])
   }
   const help: (string | number)[][] = [
     ['StockFlow 物料档案导入模板 — 使用说明'],
-    ['本模板只处理物料基础资料，不处理库存初始化、期初数量、库存数量、平均成本、历史流水或采购记录。'],
+    ['本模板只处理物料基础资料（包括库位、货架信息），不处理库存初始化、期初数量、库存数量、平均成本、历史流水或采购记录。'],
     ['请在「' + ITEM_IMPORT_SHEET + '」工作表第 2 行起编辑；不要修改或删除第 1 行表头。导出文件已包含当前全部物料，可修改后直接重新导入。'],
     ['只按物料编码匹配（忽略首尾空格和英文大小写），不会按名称或规格自动匹配已有物料。'],
     [''],
@@ -32,6 +33,8 @@ export function itemTemplateSheets(items: ItemWithStock[]): XlsxSheet[] {
     ['物料类型', '六种物料类型之一。', '新增留空 = 原材料占位且待分类；更新留空保留当前类型。', '可填：' + ITEM_TYPES.map(t => t.label + '(' + t.value + ')').join('、') + '。也接受纯代码；其他值整行报错。'],
     ['原始商品类别', '来源类别，供以后分类参考，不自动推断类型。', '选填', '更新空格留原值；清空字段写：原始商品类别。'],
     ['备注', '物料的自由文本备注。', '选填', '更新空格留原值；清空字段写：备注。'],
+    ['库位', '物料存放的库区 / 仓库 / 位置，可自由填写中文、字母、数字及常见分隔符。', '选填；新增留空 = 无库位；更新留空保留原库位。', '更新时如需清空库位，在「清空字段」写：库位。空库位不会根据货架自动推断。'],
+    ['货架', '库位内的具体货架 / 层位 / 货位编号。', '选填；新增留空 = 无货架；更新留空保留原货架。', '更新时如需清空货架，在「清空字段」写：货架。'],
     ['补货预警数量', '低于或等于补货点时提醒的阈值；0 表示不提醒。', '新增留空 = 0；更新留空保留。', '非负数，最多 4 位小数，可写 0；如需清除并回到 0，在「清空字段」写：补货预警数量。'],
     ['供应商', '首选供应商名称。', '选填', '必须是供应商管理中已有的名称（不区分大小写）。更新非空时仅把该供应商设为首选；空白保留原值；不支持通过导入清空供应商，请到物料档案编辑。'],
     ['待分类状态', '表示类型仍是临时占位、仍需人工确认。', '新增留空：类型留空则为“是”，否则“否”；更新留空保留。', '仅允许：是、否。填写“否”视为已确认分类；填写“是”保留待分类。'],
@@ -44,7 +47,7 @@ export function itemTemplateSheets(items: ItemWithStock[]): XlsxSheet[] {
     ['错误处理', '出现错误时整批不导入。预览可导出错误清单 CSV；按提示在 Excel 修改后重新选择文件导入。']
   ]
   return [
-    { name: ITEM_IMPORT_SHEET, rows, widths: [18, 24, 20, 10, 14, 18, 32, 16, 24, 14, 18, 22], header: true },
+    { name: ITEM_IMPORT_SHEET, rows, widths: [18, 24, 20, 10, 14, 18, 32, 16, 24, 14, 18, 16, 12, 22], header: true },
     { name: ITEM_IMPORT_HELP_SHEET, rows: help, widths: [20, 86, 30, 108] }
   ]
 }

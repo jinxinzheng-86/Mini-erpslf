@@ -1,6 +1,6 @@
 # StockFlow
 
-> **当前交付版说明（2026-12-26）**：在完整分组导航基础上，物料档案新增 **Excel 模板导出与往返导入**（预览新增/更新/无变化/错误、仅新增/更新已有模式、空白保留、显式清空、错误清单、确认前备份、事务与导入批次审计；不影响库存/成本/历史流水）。使用请看 [Windows 便携版使用说明](WINDOWS-使用说明.md) 与 [物料档案 Excel 导入说明](ITEM_IMPORT.md)，验收见 [ACCEPTANCE_ITEM_IMPORT.md](ACCEPTANCE_ITEM_IMPORT.md)、[ACCEPTANCE_PHASE2.md](ACCEPTANCE_PHASE2.md)，性能见 [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md)，后续设计见 [BOM_ASSEMBLY_PLAN.md](BOM_ASSEMBLY_PLAN.md)。已接成本闭环的业务正常开放；**BOM、组装生产、退料与库存调整尚未完成**，仅明确标注未开放的占位页，不产生库存流水。下文保留原始 StockFlow 记录，旧入口与旧源码/表保留但不属于当前开放功能。
+> **当前交付版说明（2026-12-26）**：在完整分组导航基础上，物料档案新增 **Excel 模板导出与往返导入**（含**库位、货架**列，支持预览新增/更新/无变化/错误、仅新增/更新已有模式、空白保留、显式清空、错误清单、确认前备份、事务与导入批次审计；兼容旧模板；不影响库存/成本/历史流水）。使用请看 [Windows 便携版使用说明](WINDOWS-使用说明.md) 与 [物料档案 Excel 导入说明](ITEM_IMPORT.md)，验收见 [ACCEPTANCE_ITEM_IMPORT.md](ACCEPTANCE_ITEM_IMPORT.md)、[ACCEPTANCE_PHASE2.md](ACCEPTANCE_PHASE2.md)，性能见 [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md)，后续设计见 [BOM_ASSEMBLY_PLAN.md](BOM_ASSEMBLY_PLAN.md)。已接成本闭环的业务正常开放；**BOM、组装生产、退料与库存调整尚未完成**，仅明确标注未开放的占位页，不产生库存流水。下文保留原始 StockFlow 记录，旧入口与旧源码/表保留但不属于当前开放功能。
 
 A desktop stock register and material planner for small manufacturers.
 

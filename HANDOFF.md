@@ -11,7 +11,7 @@
 - 库存业务：采购入库、销售出库（含其他普通出库）。独立页面；单据列表/搜索/成本快照由只读 `documentsRepo` 查询，写入继续复用 `purchaseService`/`issueService`，不重复实现。
 - 库存与单据：库存查询、单据管理、库存流水（原成本冲销）、库存初始化（适配工作簿功能保留，不导入历史 Excel）。
 - 统计与系统：库存报表、设置与备份。
-- 物料档案 Excel：右上角导出带「物料档案」「使用说明」的 .xlsx 模板；导入先校验表头/行、预览新增/更新/无变化/错误；支持「仅新增」「新增并更新」、空白保留原值、清空字段列显式清空；有错误整批阻止并可导出错误清单 CSV；确认前自动备份、单一事务、失败回滚；v10 `item_import_batches` 记录批次（文件名/SHA-256/模式/五项统计/时间/备份路径）不可改删。只改物料基础字段和指定首选供应商关联，库存/成本/历史流水不变。实现位于 `src/main/lib/xlsx.ts`、`services/item-excel.ts`、`services/item-import.ts`、`features/item-import-dialog.tsx`；自动测试 `scripts/test-item-import.mjs`。
+- 物料档案 Excel：右上角导出带「物料档案」「使用说明」的 .xlsx 模板（14列：原12列+**库位、货架**，位于待确认单位状态与清空字段之间）；导入先校验表头/行、预览新增/更新/无变化/错误；支持「仅新增」「新增并更新」、空白保留原值（含库位/货架）、清空字段列显式清空（`库位|货架`）；旧版12列模板仍兼容，缺列视为空白保留原位置；有错误整批阻止并可导出错误清单 CSV；确认前自动备份、单一事务、失败回滚；v10 `item_import_batches` 记录批次（文件名/SHA-256/模式/五项统计/时间/备份路径）不可改删。只改物料基础字段（含库位/货架）和指定首选供应商关联，库存/成本/历史流水不变。实现位于 `src/main/lib/xlsx.ts`、`services/item-excel.ts`、`services/item-import.ts`、`features/item-import-dialog.tsx`；自动测试 `scripts/test-item-import.mjs`。
 
 ### 尚未完成、仅占位（不得宣称已实现）
 

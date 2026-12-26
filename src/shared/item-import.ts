@@ -3,13 +3,22 @@ export type ItemImportAction = 'create' | 'update' | 'unchanged' | 'skipped' | '
 
 export const ITEM_IMPORT_SHEET = '物料档案'
 export const ITEM_IMPORT_HELP_SHEET = '使用说明'
-export const ITEM_IMPORT_HEADERS = [
+const BASE_IMPORT_HEADERS = [
   '物料编码', '物料名称', '规格型号', '单位', '物料类型', '原始商品类别',
   '备注', '补货预警数量', '供应商', '待分类状态', '待确认单位状态', '清空字段'
 ] as const
 
+/** 新增的库位信息列；旧版导出模板没有这两列时仍可导入，空白保留原值。 */
+export const ITEM_IMPORT_LOCATION_HEADERS = ['库位', '货架'] as const
+
+export const ITEM_IMPORT_HEADERS = [
+  ...BASE_IMPORT_HEADERS.slice(0, -1), ...ITEM_IMPORT_LOCATION_HEADERS, '清空字段'
+] as const
+
+export const ITEM_IMPORT_REQUIRED_HEADERS = [...BASE_IMPORT_HEADERS] as const
+
 /** 导入时可用「清空字段」显式清空的字段；空白单元格绝不等于清空。 */
-export const ITEM_IMPORT_CLEARABLE_FIELDS = ['规格型号', '原始商品类别', '备注', '补货预警数量'] as const
+export const ITEM_IMPORT_CLEARABLE_FIELDS = ['规格型号', '原始商品类别', '备注', '补货预警数量', '库位', '货架'] as const
 
 /** 模板说明列出的常用计量单位；同时接受数据库中已经存在的单位。 */
 export const COMMON_ITEM_UNITS = [

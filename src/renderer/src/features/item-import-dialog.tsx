@@ -106,7 +106,7 @@ export function ItemImportDialog({ open, onClose }: { open: boolean; onClose: ()
             <div className="rounded-md border bg-muted/30 p-4 text-sm leading-6">
               <p>1. 先在物料档案页点击「导出 Excel 模板」，得到 <strong>物料档案</strong> 和 <strong>使用说明</strong> 两个工作表。</p>
               <p>2. 在 Excel 中修改「物料档案」表：第 1 行表头保持不变，编码是唯一匹配键；空白单元格不会覆盖原值。</p>
-              <p>3. 如需清空已有物料的规格型号、原始商品类别、备注或补货预警数量，请在「清空字段」列明确写字段名（多个用 | 分隔）；该列为空白不清空。</p>
+              <p>3. 可在「库位」「货架」列填写存放位置（空白保留原值）。如需清空已有物料的规格型号、原始商品类别、备注、补货预警数量、库位或货架，请在「清空字段」列明确写字段名（多个用 | 分隔）；该列为空白不清空。</p>
               <p>4. 选回本窗口的文件后，先看预览统计与错误行。有错误则不可导入；确认后先自动备份，再在一个事务内写入。</p>
             </div>
             <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose} disabled={busy}>取消</Button><Button onClick={() => void choose()} disabled={busy}><UploadIcon className="size-4" />{busy ? '读取中…' : '选择 Excel 文件（.xlsx）'}</Button></div>
