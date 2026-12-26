@@ -54,9 +54,10 @@ function prepare(rows: InitializationRow[], edits: InitializationEdit[], source:
   let quantity = 0n, amount = 0n, pending = 0
   for (const row of rows) {
     try {
-      const edit = map.get(row.code)
-      if (!edit || !edit.type || !types.has(edit.type)) throw new Error('请确认物料类型')
-      if (!edit.unit.trim() || edit.unit.trim().length > 50) throw new Error('请确认单位')
+      const provided = map.get(row.code)
+      if (!provided || (provided.type != null && !types.has(provided.type))) throw new Error('物料类型无效')
+      const edit = { ...provided, unit: provided.unit.trim() || '个' }
+      if (edit.unit.length > 50) throw new Error('单位过长')
       if (row.count == null) throw new Error('原盘点数量为空，请先核实工作簿')
       const original = scaled(row.count, 4, false), adjustment = signedQuantity(edit.adjustment)
       const final = original + adjustment
@@ -170,8 +171,10 @@ export const stockInitializationService = {
         const { row, edit, original, adjustment, final, value, basis } = line
         const notes = [row.specification && '规格型号：' + row.specification,
           row.category && '原商品类别：' + row.category, row.notes].filter(Boolean).join('\n')
-        const created = itemsRepo.create({ code: row.code, name: row.name, unit: edit.unit.trim(),
-          type: edit.type!, openingStock: Number(final) / 10000, notes })
+        const created = itemsRepo.create({ code: row.code, name: row.name, unit: edit.unit,
+          type: edit.type ?? 'RM', categoryPending: edit.type == null, sourceCategory: row.category,
+          specification: row.specification, unitPending: !row.unit && edit.unit === '个',
+          openingStock: Number(final) / 10000, notes })
         if (created.duplicate) throw new Error('物料编码已存在：' + row.code)
         const id = created.item.id
         if (final > 0n && value != null)

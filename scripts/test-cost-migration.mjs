@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { migrations } from '../src/main/db/schema.ts'
 import { openDatabase, closeDatabase, query, queryOne } from '../src/main/db/connection.ts'
 
-test('v5 to v7 retains confirmed purchase and cost balance', () => {
+test('v5 to latest retains confirmed purchase and cost balance', () => {
   const dir = mkdtempSync(join(tmpdir(),'stockflow-v6-test-'))
   try {
     mkdirSync(join(dir,'data'))
@@ -26,7 +26,10 @@ test('v5 to v7 retains confirmed purchase and cost balance', () => {
     const before = tables.map(t => db.prepare('SELECT * FROM '+t).all())
     db.close()
     openDatabase(dir)
-    tables.forEach((t,i) => assert.deepEqual(query('SELECT * FROM '+t),before[i]))
-    assert.equal(queryOne('PRAGMA user_version').user_version,7)
+    tables.forEach((t,i) => {
+      const columns = before[i].length ? Object.keys(before[i][0]).join(',') : '*'
+      assert.deepEqual(query('SELECT '+columns+' FROM '+t),before[i])
+    })
+    assert.equal(queryOne('PRAGMA user_version').user_version,8)
   } finally { closeDatabase(); rmSync(dir,{recursive:true,force:true}) }
 })

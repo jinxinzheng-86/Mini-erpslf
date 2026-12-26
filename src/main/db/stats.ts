@@ -39,8 +39,19 @@ export const statsRepo = {
         reorderLevel: item.reorderLevel
       }))
 
+    const inventory = queryOne<{ value: number; nonzero: number; pending: number }>(
+      `SELECT COALESCE(SUM(CASE WHEN b.cost_status='ready' THEN b.value_minor ELSE 0 END),0) value,
+       COALESCE(SUM(CASE WHEN st.current_stock>0 THEN 1 ELSE 0 END),0) nonzero,
+       COALESCE(SUM(CASE WHEN b.cost_status='pending' AND st.current_stock!=0 THEN 1 ELSE 0 END),0) pending
+       FROM items i JOIN item_stock st ON st.item_id=i.id
+       LEFT JOIN item_cost_balances b ON b.item_id=i.id WHERE i.archived_at IS NULL`
+    )!
+
     return {
       itemCount: itemsRepo.count(),
+      inventoryValueMinor: inventory.value,
+      nonzeroStockCount: inventory.nonzero,
+      pendingCostCount: inventory.pending,
       // Only types actually in use are reported, so a shop that never holds assets is
       // not shown a permanent zero.
       byType: ITEM_TYPES.map((t) => ({ type: t.value, label: t.label, count: itemsRepo.count(t.value) })).filter(

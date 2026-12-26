@@ -7,6 +7,7 @@ import { openDatabase, closeDatabase, queryOne, run } from '../src/main/db/conne
 import { purchaseService } from '../src/main/services/purchase.ts'
 import { issueService } from '../src/main/services/issues.ts'
 import { inventoryCostRepo } from '../src/main/db/inventory-cost.ts'
+import { movesRepo } from '../src/main/db/moves.ts'
 
 let serial = 0
 function fixture(fn) {
@@ -97,6 +98,8 @@ test('reversal preserves original cost and cannot be duplicated or reversed agai
   checkBalance(200000,250000)
   assert.equal(queryOne('SELECT amount_minor FROM stock_moves WHERE id=?',[reversal.id]).amount_minor,50000)
   assert.equal(queryOne('SELECT reversal_of_id FROM stock_moves WHERE id=?',[reversal.id]).reversal_of_id,line.move_id)
+  assert.ok(movesRepo.get(line.move_id).reversedAt != null)
+  assert.ok(movesRepo.list().items.find(m => m.id === line.move_id).reversedAt != null)
   assert.throws(() => issueService.reverse(reversal.id,'again'))
 }))
 test('purchase reversal rejects insufficient quantity or value without changes', () => fixture(() => {

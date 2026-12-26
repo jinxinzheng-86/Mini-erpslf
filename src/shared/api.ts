@@ -52,6 +52,7 @@ export interface DataChangedEvent {
 export type NavPage =
   | 'dashboard'
   | 'items'
+  | 'stock-initialization'
   | 'suppliers'
   | 'bom'
   | 'orders'
@@ -76,6 +77,10 @@ export interface ItemInput {
   name: string
   unit?: string
   type: ItemType
+  specification?: string | null
+  sourceCategory?: string | null
+  categoryPending?: boolean
+  unitPending?: boolean
   openingStock?: number
   reorderLevel?: number
   netWeight?: number | null
@@ -233,6 +238,8 @@ export interface StockFlowApi {
   }
 
   items: {
+    pendingCategories: () => Promise<string[]>
+    classifyPending: (category: string, type: ItemType) => Promise<number>
     list: (query?: ItemQuery) => Promise<{ items: ItemWithStock[]; total: number }>
     detail: (id: string) => Promise<ItemDetail | null>
     get: (id: string) => Promise<ItemWithStock | null>

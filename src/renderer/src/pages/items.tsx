@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { qk } from '@/lib/query-keys'
 import { ArrowDownUpIcon, BoxesIcon, DownloadIcon, MapPinIcon, PencilIcon, SearchIcon, XIcon } from 'lucide-react'
 import type { ItemType } from '@shared/types'
 import { ITEM_TYPES } from '@shared/types'
@@ -38,6 +40,8 @@ const SORTS = [
   { value: 'name', label: "名称" },
   { value: 'stock_asc', label: "库存最少" },
   { value: 'stock_desc', label: "库存最多" },
+  { value: 'value_desc', label: "金额从高到低" },
+  { value: 'value_asc', label: "金额从低到高" },
   { value: 'shortfall', label: "低于补货点最多" },
   { value: 'recent', label: "最近变更" },
   { value: 'location', label: "货架顺序" }
@@ -51,6 +55,23 @@ const SORTS = [
  * other. Here stock is a computed column on the master itself.
  */
 export function ItemsPage(): React.JSX.Element {
+  const client = useQueryClient()
+  const [categories, setCategories] = useState<string[]>([])
+  const [categoryIndex, setCategoryIndex] = useState('')
+  const [bulkType, setBulkType] = useState<ItemType | ''>('')
+  const [bulkMessage, setBulkMessage] = useState('')
+  const [bulkConfirmed, setBulkConfirmed] = useState(false)
+  useEffect(() => { void window.api.items.pendingCategories().then(setCategories).catch(e => setBulkMessage(String(e))) }, [])
+  async function classify(): Promise<void> {
+    if (categoryIndex === '' || !bulkType || !bulkConfirmed) return
+    try {
+      const count = await window.api.items.classifyPending(categories[Number(categoryIndex)] ?? '', bulkType)
+      setBulkMessage('已更新 ' + count + ' 个物料')
+      setCategories(await window.api.items.pendingCategories())
+      setCategoryIndex(''); setBulkConfirmed(false)
+      await client.invalidateQueries({ queryKey: qk.itemsRoot })
+    } catch (e) { setBulkMessage(String(e)) }
+  }
   const { itemFilters, setItemFilters, resetItemFilters, openItemForm, openMoveForm, setOpenItem, openItemId, searchFocusToken } =
     useUiStore()
   const { data, isLoading, isPlaceholderData } = useItems(itemFilters)
@@ -79,7 +100,7 @@ export function ItemsPage(): React.JSX.Element {
             ref={searchRef}
             value={itemFilters.search ?? ''}
             onChange={(e) => setItemFilters({ search: e.target.value })}
-            placeholder="搜索编码、名称、库位、备注…"
+            placeholder="搜索编码、名称、规格、库位、备注…"
             className="h-8 pl-8"
           />
         </div>
@@ -182,6 +203,23 @@ export function ItemsPage(): React.JSX.Element {
         </Button>
       </div>
 
+      {!!categories.length && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
+        <span>批量分类</span>
+        <select className="rounded border bg-background px-2 py-1" value={categoryIndex}
+          onChange={e => { setCategoryIndex(e.target.value); setBulkConfirmed(false) }}>
+          <option value="">选择原类别</option>
+          {categories.map((c, i) => <option key={i} value={i}>{c || '原类别为空'}</option>)}
+        </select>
+        <select className="rounded border bg-background px-2 py-1" value={bulkType}
+          onChange={e => { setBulkType(e.target.value as ItemType | ''); setBulkConfirmed(false) }}>
+          <option value="">选择类型</option>
+          {ITEM_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+        <label><input type="checkbox" checked={bulkConfirmed} onChange={e => setBulkConfirmed(e.target.checked)} /> 确认更新该类别待分类物料</label>
+        <Button size="sm" disabled={!bulkConfirmed || categoryIndex === '' || !bulkType} onClick={() => void classify()}>应用</Button>
+      </div>}
+      {bulkMessage && <p className="px-4 py-1 text-sm">{bulkMessage}</p>}
+
       <div className="flex items-center justify-between px-4 py-1.5 text-xs text-muted-foreground">
         <span>
           {data ? pluralise(data.total, 'item') : '…'}
@@ -228,6 +266,7 @@ export function ItemsPage(): React.JSX.Element {
                 <TableHead className="w-10" />
                 <TableHead className="w-28">编码</TableHead>
                 <TableHead>名称</TableHead>
+                <TableHead>规格型号</TableHead>
                 <TableHead className="w-14">类型</TableHead>
                 <TableHead className="w-36 text-right">库存</TableHead>
                 <TableHead className="text-right">平均成本</TableHead>
@@ -262,7 +301,10 @@ export function ItemsPage(): React.JSX.Element {
                     )}
                   </TableCell>
                   <TableCell>
-                    <ItemTypeBadge type={item.type} />
+                    {item.specification || '—'}
+                  </TableCell>
+                  <TableCell>
+                    {item.categoryPending ? <Badge variant="warning">待分类</Badge> : <ItemTypeBadge type={item.type} />}
                   </TableCell>
                   <TableCell className="text-right">
                     <StockCell

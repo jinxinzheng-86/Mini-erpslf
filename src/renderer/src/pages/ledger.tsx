@@ -164,7 +164,7 @@ export function LedgerPage(): React.JSX.Element {
             </TableHeader>
             <TableBody>
               {moves.map((move) => (
-                <TableRow key={move.id} className={cn(move.voidedAt && 'opacity-50')}>
+                <TableRow key={move.id} className={cn((move.voidedAt || move.reversedAt) && 'opacity-60')}>
                   <TableCell className="text-xs text-muted-foreground">{formatDate(move.movedAt)}</TableCell>
                   <TableCell>
                     <DirectionIcon direction={move.direction} />
@@ -174,7 +174,7 @@ export function LedgerPage(): React.JSX.Element {
                   </TableCell>
                   <TableCell className="max-w-40 truncate">{move.itemName}</TableCell>
                   <TableCell
-                    className={cn('text-right font-medium tabular-nums', move.voidedAt && 'line-through')}
+                    className={cn('text-right font-medium tabular-nums', (move.voidedAt || move.reversedAt) && 'line-through')}
                   >
                     {formatQty(move.qty, move.itemUnit)}
                   </TableCell>
@@ -182,7 +182,7 @@ export function LedgerPage(): React.JSX.Element {
                     {move.amountMinor == null ? '未知' : `¥${(move.amountMinor / 100).toFixed(2)}`}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {MOVE_REASON_LABELS[move.reason] ?? move.reason}
+                    {move.reversalOfId ? '冲销' : (MOVE_REASON_LABELS[move.reason] ?? move.reason)}
                   </TableCell>
                   <TableCell className="text-xs">
                     {move.orderNo ? (
@@ -198,12 +198,16 @@ export function LedgerPage(): React.JSX.Element {
                   <TableCell className="max-w-56 truncate text-xs text-muted-foreground">
                     {move.voidedAt ? (
                       <span className="text-destructive">作废原因： {move.voidedReason}</span>
+                    ) : move.reversedAt ? (
+                      <span className="text-destructive">已冲销 · 原记录保留</span>
+                    ) : move.reversalOfId ? (
+                      <span>关联反向流水</span>
                     ) : (
                       (move.remarks ?? '—')
                     )}
                   </TableCell>
                   <TableCell>
-                    {!move.voidedAt && move.costStatus === 'known' && !move.reversalOfId && (
+                    {!move.voidedAt && !move.reversedAt && !move.reversalOfId && move.costStatus === 'known' && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button

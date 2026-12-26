@@ -10,6 +10,7 @@ interface MoveRow {
   unit_cost_micros: number | null
   amount_minor: number | null
   reversal_of_id: string | null
+  reversed_at: number | null
   id: string
   moved_at: number
   direction: string
@@ -37,6 +38,7 @@ function toMove(r: MoveRow): StockMove {
     unitCostMicros: r.unit_cost_micros,
     amountMinor: r.amount_minor,
     reversalOfId: r.reversal_of_id,
+    reversedAt: r.reversed_at,
     id: r.id,
     movedAt: r.moved_at,
     direction: r.direction as MoveDirection,
@@ -65,10 +67,11 @@ function toMoveWithItem(r: JoinRow): StockMoveWithItem {
 const JOIN_SQL = `
   SELECT m.*,
          i.code AS item_code, i.name AS item_name, i.unit AS item_unit,
-         o.order_no AS order_no
+         o.order_no AS order_no, rev.created_at AS reversed_at
     FROM stock_moves m
     JOIN items i       ON i.id = m.item_id
-    LEFT JOIN orders o ON o.id = m.order_id`
+    LEFT JOIN orders o ON o.id = m.order_id
+    LEFT JOIN stock_moves rev ON rev.reversal_of_id = m.id`
 
 export interface CreateMoveOutcome {
   ok: boolean
@@ -80,7 +83,11 @@ export interface CreateMoveOutcome {
 
 export const movesRepo = {
   get(id: string): StockMove | null {
-    const row = queryOne<MoveRow>('SELECT * FROM stock_moves WHERE id = ?', [id])
+    const row = queryOne<MoveRow>(
+      `SELECT m.*, rev.created_at AS reversed_at FROM stock_moves m
+         LEFT JOIN stock_moves rev ON rev.reversal_of_id = m.id WHERE m.id = ?`,
+      [id]
+    )
     return row ? toMove(row) : null
   },
 

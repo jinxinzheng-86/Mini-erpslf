@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { Separator } from '@/components/ui/separator'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -91,42 +90,20 @@ export function SettingsPage(): React.JSX.Element {
       {/* --------------------------- stock rules --------------------------- */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">库存规则</CardTitle>
+          <CardTitle className="text-sm">默认设置</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <SettingRow
-            label="禁止负库存"
-            hint="出库后库存为负时拒绝记录。仅在经常先出库后补记入库时关闭。"
-          >
-            <Switch checked={settings.blockNegativeStock} onCheckedChange={(v) => set('blockNegativeStock', v)} />
-          </SettingRow>
-
-          <Separator />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="defaultUnit">默认单位</Label>
-              <Input
-                id="defaultUnit"
-                defaultValue={settings.defaultUnit}
-                onBlur={(e) => e.target.value && e.target.value !== settings.defaultUnit && set('defaultUnit', e.target.value)}
-              />
-              <p className="text-[11px] text-muted-foreground">新建物料时自动填入。</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="scrap">默认损耗率 %</Label>
-              <Input
-                id="scrap"
-                defaultValue={String(settings.defaultScrapPercent)}
-                onBlur={(e) => {
-                  const value = Number(e.target.value)
-                  if (Number.isFinite(value) && value !== settings.defaultScrapPercent) set('defaultScrapPercent', value)
-                }}
-                inputMode="decimal"
-              />
-              <p className="text-[11px] text-muted-foreground">用于新建物料清单行。</p>
-            </div>
+        <CardContent className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="defaultUnit">默认单位</Label>
+            <Input
+              id="defaultUnit"
+              className="w-40"
+              defaultValue={settings.defaultUnit}
+              onBlur={(e) => e.target.value && e.target.value !== settings.defaultUnit && set('defaultUnit', e.target.value)}
+            />
+            <p className="text-[11px] text-muted-foreground">新建物料时自动填入。</p>
           </div>
+          <p className="text-xs text-muted-foreground">当前版本固定禁止负库存：库存不足时不能确认普通出库。</p>
         </CardContent>
       </Card>
 
@@ -301,7 +278,7 @@ export function SettingsPage(): React.JSX.Element {
           <AlertDialogHeader>
             <AlertDialogTitle>恢复此备份？</AlertDialogTitle>
             <AlertDialogDescription>
-              恢复会替换当前物料、物料清单、订单和全部流水，并重启程序。如需保留当前数据，请先备份。
+              恢复会替换当前物料档案、库存、流水和设置，并重启程序。如需保留当前数据，请先备份。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

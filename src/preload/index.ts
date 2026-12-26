@@ -63,6 +63,8 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
   },
 
   items: {
+    pendingCategories: () => invoke('items:pendingCategories'),
+    classifyPending: (category, type) => invoke('items:classifyPending', category, type),
     list: (query) => invoke('items:list', query),
     detail: (id) => invoke('items:detail', id),
     get: (id) => invoke('items:get', id),

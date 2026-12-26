@@ -97,6 +97,10 @@ export interface Item {
   name: string
   unit: string
   type: ItemType
+  specification?: string | null
+  sourceCategory?: string | null
+  categoryPending?: boolean
+  unitPending?: boolean
   /** Balance carried in at migration time. The ledger accumulates on top of this. */
   openingStock: number
   reorderLevel: number
@@ -306,6 +310,8 @@ export interface StockMove {
   unitCostMicros?: number | null
   amountMinor?: number | null
   reversalOfId?: string | null
+  /** Set when a confirmed reversal points back to this move. */
+  reversedAt?: number | null
 
   id: string
   movedAt: number
@@ -408,6 +414,9 @@ export interface PurchaseSuggestion {
 
 export interface DashboardStats {
   itemCount: number
+  inventoryValueMinor: number
+  nonzeroStockCount: number
+  pendingCostCount: number
   /** One entry per type that has at least one item, in ITEM_TYPES order. */
   byType: { type: ItemType; label: string; count: number }[]
   supplierCount: number
@@ -468,7 +477,7 @@ export interface ItemQuery {
   /** Narrow to a stock condition rather than making the user eyeball the list. */
   stockFilter?: 'all' | 'below_reorder' | 'negative' | 'zero' | 'in_stock' | 'no_reorder_level'
   scope?: 'active' | 'archived' | 'all'
-  sort?: 'code' | 'name' | 'stock_asc' | 'stock_desc' | 'shortfall' | 'recent' | 'location'
+  sort?: 'code' | 'name' | 'stock_asc' | 'stock_desc' | 'value_asc' | 'value_desc' | 'shortfall' | 'recent' | 'location'
   limit?: number
   offset?: number
 }

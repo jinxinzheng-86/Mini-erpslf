@@ -3,14 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowDownUpIcon,
   BoxesIcon,
-  ClipboardListIcon,
-  FactoryIcon,
-  MapPinIcon,
+  DatabaseIcon,
+  LayoutDashboardIcon,
   PlusIcon,
   ScrollTextIcon,
-  SettingsIcon,
-  ShoppingCartIcon,
-  TruckIcon
+  SettingsIcon
 } from 'lucide-react'
 import {
   CommandDialog,
@@ -21,20 +18,19 @@ import {
   CommandList,
   CommandSeparator
 } from '@/components/ui/command'
-import { useItems, useOrders } from '@/hooks/use-data'
+import { useItems } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { formatQty } from '@/lib/format'
 
-/** Type-anywhere jump to any item, order or page. */
+/** Type-anywhere jump to any item or page. */
 export function CommandPalette(): React.JSX.Element {
   const navigate = useNavigate()
-  const { paletteOpen, openPalette, closePalette, openItemForm, openMoveForm, openOrderForm, setOpenItem } = useUiStore()
+  const { paletteOpen, openPalette, closePalette, openItemForm, openMoveForm, setOpenItem } = useUiStore()
   const [search, setSearch] = useState('')
 
   // Search the master rather than only what is on screen, capped so a big master does
   // not make every keystroke expensive.
   const { data: itemsResult } = useItems({ search: search || undefined, scope: 'active', limit: 8, sort: 'code' })
-  const { data: ordersResult } = useOrders({ search: search || undefined, limit: 6, sort: 'recent' })
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -81,24 +77,6 @@ export function CommandPalette(): React.JSX.Element {
           </CommandGroup>
         )}
 
-        {!!ordersResult?.items.length && (
-          <CommandGroup heading="订单">
-            {ordersResult.items.map((order) => (
-              <CommandItem
-                key={order.id}
-                value={`order-${order.orderNo}-${order.fgCode}`}
-                onSelect={() => run(() => navigate('/orders'))}
-              >
-                <ClipboardListIcon className="size-3.5" />
-                <span className="font-mono text-xs">{order.orderNo}</span>
-                <span className="truncate text-muted-foreground">
-                  {order.fgCode} × {formatQty(order.qtyOrdered)}
-                </span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-
         <CommandSeparator />
 
         <CommandGroup heading="创建">
@@ -106,26 +84,23 @@ export function CommandPalette(): React.JSX.Element {
             <PlusIcon className="size-3.5" />
             新建物料
           </CommandItem>
-          <CommandItem value="new order" onSelect={() => run(() => openOrderForm())}>
-            <PlusIcon className="size-3.5" />
-            新建订单
-          </CommandItem>
-          <CommandItem value="record movement stock" onSelect={() => run(() => openMoveForm())}>
+          <CommandItem value="record movement stock purchase" onSelect={() => run(() => openMoveForm({ direction: 'in' }))}>
             <ArrowDownUpIcon className="size-3.5" />
-            记录库存变动
+            采购入库
+          </CommandItem>
+          <CommandItem value="record movement stock ordinary issue" onSelect={() => run(() => openMoveForm({ direction: 'out' }))}>
+            <ArrowDownUpIcon className="size-3.5" />
+            普通出库
           </CommandItem>
         </CommandGroup>
 
         <CommandGroup heading="前往">
           {[
-            { label: "物料", to: '/items', icon: BoxesIcon },
-            { label: "物料清单", to: '/bom', icon: FactoryIcon },
-            { label: "订单", to: '/orders', icon: ClipboardListIcon },
+            { label: "库存首页", to: '/', icon: LayoutDashboardIcon },
+            { label: "物料档案", to: '/items', icon: BoxesIcon },
+            { label: "库存初始化", to: '/stock-initialization', icon: DatabaseIcon },
             { label: "库存流水", to: '/ledger', icon: ScrollTextIcon },
-            { label: "采购计划", to: '/purchasing', icon: ShoppingCartIcon },
-            { label: "库位", to: '/locations', icon: MapPinIcon },
-            { label: "供应商", to: '/suppliers', icon: TruckIcon },
-            { label: "设置", to: '/settings', icon: SettingsIcon }
+            { label: "设置与备份", to: '/settings', icon: SettingsIcon }
           ].map((page) => (
             <CommandItem key={page.to} value={`go ${page.label}`} onSelect={() => run(() => navigate(page.to))}>
               <page.icon className="size-3.5" />

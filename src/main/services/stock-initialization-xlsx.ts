@@ -136,7 +136,9 @@ export function readInitializationWorkbook(file: string): InitializationRow[] {
     result.push({
       code, name: row.get('B')?.trim() || code, category: row.get('C') ?? '',
       specification: row.get('D') ?? '', notes: row.get('E') ?? '', unit: row.get('F')?.trim() ?? '',
-      type: types.has(type) ? type as ItemType : null, sourceRow: Number(row.get('H') || r),
+      type: types.has(type) ? type as ItemType :
+        ({ '原材': 'RM', '半成品': 'WIP', '辅材': 'CONSUMABLE', '螺丝': 'RM' } as Record<string, ItemType>)[row.get('C') ?? ''] ?? null,
+      sourceRow: Number(row.get('H') || r),
       count: nullable(balance.get('E')), unitCost: nullable(balance.get('G')),
       candidateAmount: nullable(balance.get('H'))
     })

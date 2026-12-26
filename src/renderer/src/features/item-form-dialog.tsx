@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 type FormState = {
   code: string
   name: string
+  specification: string
   unit: string
   type: ItemType
   openingStock: string
@@ -38,6 +39,7 @@ type FormState = {
 const EMPTY: FormState = {
   code: '',
   name: '',
+  specification: '',
   unit: "个",
   type: 'RM',
   openingStock: '',
@@ -92,6 +94,7 @@ export function ItemFormDialog(): React.JSX.Element {
       setForm({
         code: item.code,
         name: item.name,
+        specification: item.specification ?? '',
         unit: item.unit,
         type: item.type,
         openingStock: String(item.openingStock),
@@ -133,6 +136,7 @@ export function ItemFormDialog(): React.JSX.Element {
   const payload = (): ItemInput => ({
     code: form.code.trim(),
     name: form.name.trim() || form.code.trim(),
+    specification: form.specification.trim() || null,
     unit: form.unit.trim() || "个",
     type: form.type,
     openingStock: num(form.openingStock) ?? 0,
@@ -362,6 +366,11 @@ export function ItemFormDialog(): React.JSX.Element {
                     placeholder="默认使用编码"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="specification">规格型号</Label>
+                <Input id="specification" value={form.specification} onChange={e => set('specification', e.target.value)} />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

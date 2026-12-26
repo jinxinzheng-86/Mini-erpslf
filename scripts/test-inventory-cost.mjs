@@ -50,13 +50,16 @@ test('v3 migration preserves stock and historical rows; unknown includes product
   const moves = db.prepare('SELECT id,qty,reason FROM stock_moves ORDER BY id').all()
   db.close()
   openDatabase(dir)
-  for (const t of tables) assert.deepEqual(query('SELECT * FROM ' + t + ' ORDER BY id'), preserved[t])
+  for (const t of tables) {
+    const columns = preserved[t].length ? Object.keys(preserved[t][0]).join(',') : '*'
+    assert.deepEqual(query('SELECT ' + columns + ' FROM ' + t + ' ORDER BY id'), preserved[t])
+  }
   assert.deepEqual(query('SELECT * FROM item_stock ORDER BY item_id'), before)
   assert.deepEqual(query('SELECT id,qty,reason FROM stock_moves ORDER BY id'), moves)
   assert.deepEqual(inventoryCostRepo.classify().map(r => [r.code,r.status]),
     [['A','pending'],['B','pending'],['C','ready'],['D','negative']])
   assert.ok(query('SELECT cost_status FROM stock_moves').every(r => r.cost_status === 'unknown'))
-  assert.equal(queryOne('PRAGMA user_version').user_version, 7)
+  assert.equal(queryOne('PRAGMA user_version').user_version, 8)
 }))
 
 test('initialization is quantity-neutral, evidenced and immutable', () => fixture(dir => {

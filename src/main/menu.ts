@@ -33,7 +33,6 @@ export function buildAppMenu(
       label: '文件',
       submenu: [
         { label: '新建物料…', accelerator: 'CmdOrCtrl+N', click: go('new-item') },
-        { label: '新建订单…', accelerator: 'CmdOrCtrl+Shift+O', click: go('new-order') },
         { label: '记录库存变动…', accelerator: 'CmdOrCtrl+M', click: go('new-move') },
         { type: 'separator' },
         { label: '查看库存登记…', click: () => broadcast('nav:goto', { page: 'items' }) },
@@ -60,15 +59,11 @@ export function buildAppMenu(
     {
       label: '导航',
       submenu: [
-        { label: '仪表盘', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
-        { label: '物料', accelerator: 'CmdOrCtrl+2', click: go('items') },
-        { label: '物料清单', accelerator: 'CmdOrCtrl+3', click: go('bom') },
-        { label: '订单', accelerator: 'CmdOrCtrl+4', click: go('orders') },
-        { label: '库存流水', accelerator: 'CmdOrCtrl+5', click: go('ledger') },
-        { label: '采购计划', accelerator: 'CmdOrCtrl+6', click: go('purchasing') },
-        { label: '库位', accelerator: 'CmdOrCtrl+7', click: go('locations') },
-        { label: '供应商', accelerator: 'CmdOrCtrl+8', click: go('suppliers') },
-        { label: '基础资料', accelerator: 'CmdOrCtrl+9', click: go('editables') }
+        { label: '库存首页', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
+        { label: '物料档案', accelerator: 'CmdOrCtrl+2', click: go('items') },
+        { label: '库存初始化', accelerator: 'CmdOrCtrl+3', click: go('stock-initialization') },
+        { label: '库存流水', accelerator: 'CmdOrCtrl+4', click: go('ledger') },
+        { label: '设置与备份', accelerator: 'CmdOrCtrl+5', click: go('settings') }
       ]
     },
     {

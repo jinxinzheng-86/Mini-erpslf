@@ -1,5 +1,7 @@
 # StockFlow
 
+> **当前交付版说明（2026-12-26）**：现阶段只提供库存最小闭环：物料档案、采购入库、普通出库、库存与成本查询、库存流水查询与冲销、备份与恢复。日常使用请先看 [Windows 便携版使用说明](WINDOWS-使用说明.md)。下文介绍的是原始 StockFlow 项目的能力与开发记录；其中 BOM、订单、采购计划、库位、供应商等入口在当前版本已关闭，旧源码和数据表保留但不属于本次可用范围。
+
 A desktop stock register and material planner for small manufacturers.
 
 You keep a list of parts, describe what each product is made from, and record every

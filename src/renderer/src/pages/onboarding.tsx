@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRightIcon, BoxesIcon, FactoryIcon, ScrollTextIcon, ShoppingCartIcon } from 'lucide-react'
+import { ArrowDownUpIcon, ArrowRightIcon, BoxesIcon, ScrollTextIcon, SettingsIcon, ShoppingCartIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,10 +21,11 @@ export function OnboardingFlow(): React.JSX.Element {
   )
 
   const steps = [
-    { icon: BoxesIcon, title: "物料", body: "管理原材料和成品的补货点、重量、包装及库位。" },
-    { icon: FactoryIcon, title: "物料清单", body: "查看成品组成，自动展开半成品。" },
-    { icon: ShoppingCartIcon, title: "订单", body: "计划订单后，系统计算领料和采购需求，避免重复预留库存。" },
-    { icon: ScrollTextIcon, title: "库存流水", body: "记录每笔入出库，库存由流水计算。" }
+    { icon: BoxesIcon, title: "物料档案", body: "新建物料，维护编码、规格型号、单位和补货点。" },
+    { icon: ShoppingCartIcon, title: "采购入库", body: "填写采购数量和单价，增加库存并更新加权平均成本。" },
+    { icon: ArrowDownUpIcon, title: "普通出库", body: "按当前库存成本结转出库，库存不足时拒绝操作。" },
+    { icon: ScrollTextIcon, title: "库存与流水", body: "在库存首页查看数量与金额，在库存流水查询和冲销。" },
+    { icon: SettingsIcon, title: "备份", body: "在设置与备份中手动备份或恢复数据库。" }
   ]
 
   return (
@@ -33,7 +34,7 @@ export function OnboardingFlow(): React.JSX.Element {
         <div className="space-y-1.5 text-center">
           <h1 className="text-2xl font-semibold">StockFlow</h1>
           <p className="text-sm text-muted-foreground">
-            库存登记与物料计划工具。
+            本地库存数量与成本管理工具。
           </p>
         </div>
 
@@ -90,7 +91,7 @@ export function OnboardingFlow(): React.JSX.Element {
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">
-          数据保存在本机文件中，无需账号或云服务。
+          数据保存在本机文件中，无需账号或云服务。使用前请先在「设置与备份」中了解备份位置。
         </p>
       </div>
     </div>

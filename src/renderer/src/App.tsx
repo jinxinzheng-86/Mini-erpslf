@@ -8,18 +8,10 @@ import { AppShell } from '@/components/layout/app-shell'
 import { CommandPalette } from '@/features/command-palette'
 import { ItemFormDialog } from '@/features/item-form-dialog'
 import { MoveFormDialog } from '@/features/move-form-dialog'
-import { OrderFormDialog } from '@/features/order-form-dialog'
-import { SupplierFormDialog } from '@/features/supplier-form-dialog'
 import { OnboardingFlow } from '@/pages/onboarding'
 import { DashboardPage } from '@/pages/dashboard'
 import { ItemsPage } from '@/pages/items'
-import { BomPage } from '@/pages/bom'
-import { OrdersPage } from '@/pages/orders'
 import { LedgerPage } from '@/pages/ledger'
-import { PurchasingPage } from '@/pages/purchasing'
-import { LocationsPage } from '@/pages/locations'
-import { SuppliersPage } from '@/pages/suppliers'
-import { EditablesPage } from '@/pages/editables'
 import { SettingsPage } from '@/pages/settings'
 import { StockInitializationPage } from '@/pages/stock-initialization'
 import { useLiveUpdates, useSettings } from '@/hooks/use-data'
@@ -33,13 +25,7 @@ function AppRoutes(): React.JSX.Element {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/items" element={<ItemsPage />} />
         <Route path="/stock-initialization" element={<StockInitializationPage />} />
-        <Route path="/bom" element={<BomPage />} />
-        <Route path="/orders" element={<OrdersPage />} />
         <Route path="/ledger" element={<LedgerPage />} />
-        <Route path="/purchasing" element={<PurchasingPage />} />
-        <Route path="/locations" element={<LocationsPage />} />
-        <Route path="/suppliers" element={<SuppliersPage />} />
-        <Route path="/editables" element={<EditablesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
@@ -51,7 +37,7 @@ function AppRoutes(): React.JSX.Element {
 function NavBridge(): null {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { openPalette, openItemForm, openMoveForm, openOrderForm, focusSearch, setOpenItem } = useUiStore()
+  const { openPalette, openItemForm, openMoveForm, focusSearch, setOpenItem } = useUiStore()
 
   useEffect(() => {
     return window.api.on.navigate((event) => {
@@ -60,44 +46,23 @@ function NavBridge(): null {
           navigate('/items')
           setOpenItem(event.itemId)
           break
-        case 'order':
-          navigate('/orders')
-          break
         case 'dashboard':
           navigate('/')
           break
         case 'items':
           navigate('/items')
           break
-        case 'bom':
-          navigate('/bom')
-          break
-        case 'orders':
-          navigate('/orders')
+        case 'stock-initialization':
+          navigate('/stock-initialization')
           break
         case 'ledger':
           navigate('/ledger')
-          break
-        case 'purchasing':
-          navigate('/purchasing')
-          break
-        case 'locations':
-          navigate('/locations')
-          break
-        case 'suppliers':
-          navigate('/suppliers')
-          break
-        case 'editables':
-          navigate('/editables')
           break
         case 'settings':
           navigate('/settings')
           break
         case 'new-item':
           openItemForm()
-          break
-        case 'new-order':
-          openOrderForm()
           break
         case 'new-move':
           openMoveForm()
@@ -113,7 +78,7 @@ function NavBridge(): null {
           void queryClient.invalidateQueries()
       }
     })
-  }, [navigate, openItemForm, openMoveForm, openOrderForm, openPalette, focusSearch, setOpenItem, queryClient])
+  }, [navigate, openItemForm, openMoveForm, openPalette, focusSearch, setOpenItem, queryClient])
 
   return null
 }
@@ -157,8 +122,6 @@ export default function App(): React.JSX.Element {
           <CommandPalette />
           <ItemFormDialog />
           <MoveFormDialog />
-          <OrderFormDialog />
-          <SupplierFormDialog />
         </>
       )}
       <Toaster />

@@ -7,6 +7,7 @@ import { openDatabase, closeDatabase, queryOne, run } from '../src/main/db/conne
 import { stockInitializationService as init } from '../src/main/services/stock-initialization.ts'
 import { purchaseService } from '../src/main/services/purchase.ts'
 import { issueService } from '../src/main/services/issues.ts'
+import { itemsRepo } from '../src/main/db/items.ts'
 
 function crc32(b) {
   let crc = -1
@@ -61,13 +62,14 @@ function fixture(fn) {
   finally { closeDatabase(); rmSync(dir, { recursive: true, force: true }) }
 }
 function edits(p) {
-  return p.rows.map(r => ({ code: r.code, type: r.type ?? 'CONSUMABLE', unit: r.unit || '测试单位',
+  return p.rows.map(r => ({ code: r.code, type: r.type, unit: r.unit || '个',
     adjustment: '0', amountOverride: null, basis: '' }))
 }
 const count = table => queryOne('SELECT COUNT(*) n FROM ' + table).n
 
 test('adjustment, pending cost, backup and duplicate prevention', () => fixture((dir, file) => {
   const p = init.preview(file), e = edits(p)
+  e[1].type = null
   e[0].adjustment = '2'
   const review = init.review(p.token, e)
   assert.deepEqual(review.errors, [])
@@ -83,6 +85,9 @@ test('adjustment, pending cost, backup and duplicate prevention', () => fixture(
   assert.equal(count('items'), 3)
   assert.equal(count('stock_initialization_lines'), 3)
   assert.equal(queryOne("SELECT cost_status FROM item_cost_balances b JOIN items i ON i.id=b.item_id WHERE i.code='B'").cost_status, 'pending')
+  assert.equal(queryOne("SELECT category_pending FROM items WHERE code='B'").category_pending, 1)
+  assert.equal(itemsRepo.classifyPending('辅材', 'CONSUMABLE'), 1)
+  assert.equal(queryOne("SELECT category_pending FROM items WHERE code='B'").category_pending, 0)
   assert.equal(queryOne("SELECT final_scaled FROM stock_initialization_lines l JOIN items i ON i.id=l.item_id WHERE i.code='A'").final_scaled, 120000)
   const again = init.preview(file)
   assert.ok(again.problems.length)
@@ -97,11 +102,10 @@ test('mid-batch failure rolls back all inventory and batch records', () => fixtu
   assert.equal(count('stock_initialization_batches'), 0)
   assert.equal(count('stock_initialization_lines'), 0)
 }))
-test('unresolved types and existing business block the whole batch', () => fixture((dir, file) => {
+test('unresolved types remain pending and existing business blocks the whole batch', () => fixture((dir, file) => {
   const p = init.preview(file), e = edits(p)
   e[1].type = null
-  assert.ok(init.review(p.token, e).errors.some(x => x.includes('类型')))
-  assert.throws(() => init.execute(p.token, e, true, dir))
+  assert.deepEqual(init.review(p.token, e).errors, [])
   run("INSERT INTO items(id,code,name,type,opening_stock,created_at,updated_at) VALUES ('x','X','X','RM',1,1,1)")
   assert.throws(() => init.execute(p.token, edits(p), true, dir), /已有期初库存/)
 }))

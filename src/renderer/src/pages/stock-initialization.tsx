@@ -47,7 +47,7 @@ export function StockInitializationPage(): React.JSX.Element {
       const p = await window.api.stockInitialization.choose()
       if (!p) return
       setPreview(p)
-      setEdits(p.rows.map(r => ({ code: r.code, type: r.type, unit: r.unit, adjustment: '0', amountOverride: null, basis: '' })))
+      setEdits(p.rows.map(r => ({ code: r.code, type: r.type, unit: r.unit || '个', adjustment: '0', amountOverride: null, basis: '' })))
       setCategory(''); setSearch(''); setPage(0); setMapping(''); invalidate()
     } catch (e) { setError(String(e)) } finally { setBusy(false) }
   }
@@ -120,9 +120,10 @@ export function StockInitializationPage(): React.JSX.Element {
               <td className="min-w-36 p-2">{r.code}<p>{r.name}</p></td>
               <td className="min-w-32 p-2">{r.specification || '—'}<p className="text-muted-foreground">{r.category}</p></td>
               <td className="p-2"><select className={selectClass} value={e.type ?? ''} onChange={v => update(i, { type: v.target.value as ItemType || null })}>
-                <option value="">待确认</option>{types.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                <option value="">待分类</option>{types.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
               </select></td>
-              <td className="p-2"><Input className="w-20" value={e.unit} onChange={v => update(i, { unit: v.target.value })} /></td>
+              <td className="p-2"><Input className="w-20" value={e.unit} onChange={v => update(i, { unit: v.target.value })} />
+                {!r.unit && <p className="text-xs text-amber-600">原单位缺失，暂用个</p>}</td>
               <td className="p-2">{r.count ?? '未盘点'}</td>
               <td className="p-2"><Input className="w-24" value={e.adjustment} onChange={v => update(i, { adjustment: v.target.value })} /></td>
               <td className="p-2">{r.unitCost ?? '未知'}</td>

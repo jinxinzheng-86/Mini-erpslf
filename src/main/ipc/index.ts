@@ -213,6 +213,12 @@ export function registerIpc(context: IpcContext): void {
   /* --------------------------------- items -------------------------------- */
 
   handle('items:list', (query?: ItemQuery) => itemsRepo.list(query ?? {}))
+  handle('items:pendingCategories', () => itemsRepo.pendingCategories())
+  handle('items:classifyPending', (category: string, type: import('@shared/types').ItemType) => {
+    const count = itemsRepo.classifyPending(category, type)
+    notifyChanged('items')
+    return count
+  })
   handle('items:get', (id: string) => itemsRepo.get(id))
   handle('items:byCode', (code: string) => itemsRepo.byCode(code))
   handle('items:locations', () => itemsRepo.locations())

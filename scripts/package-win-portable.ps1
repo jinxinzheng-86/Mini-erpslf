@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$OutputDirectory = (Join-Path $PSScriptRoot '../dist/StockFlow-0.1.0-win-x64')
 )
 $ErrorActionPreference = 'Stop'

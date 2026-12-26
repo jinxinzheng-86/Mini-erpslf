@@ -638,4 +638,22 @@ migrations.push({
   }
 })
 
+migrations.push({
+  version: 8,
+  name: 'inventory-catalog-visibility',
+  up: (db) => {
+    db.exec(`
+      ALTER TABLE items ADD COLUMN specification TEXT;
+      ALTER TABLE items ADD COLUMN source_category TEXT;
+      ALTER TABLE items ADD COLUMN category_pending INTEGER NOT NULL DEFAULT 0 CHECK (category_pending IN (0,1));
+      ALTER TABLE items ADD COLUMN unit_pending INTEGER NOT NULL DEFAULT 0 CHECK (unit_pending IN (0,1));
+      UPDATE items SET specification=(SELECT l.specification FROM stock_initialization_lines l WHERE l.item_id=items.id),
+        source_category=(SELECT l.source_category FROM stock_initialization_lines l WHERE l.item_id=items.id)
+        WHERE EXISTS (SELECT 1 FROM stock_initialization_lines l WHERE l.item_id=items.id);
+      UPDATE items SET search_blob=search_blob || ' ' || COALESCE(specification,'') || ' ' || COALESCE(source_category,'')
+        WHERE specification IS NOT NULL OR source_category IS NOT NULL;
+    `)
+  }
+})
+
 export const LATEST_VERSION = migrations[migrations.length - 1]!.version

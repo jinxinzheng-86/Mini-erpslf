@@ -12,6 +12,10 @@ interface ItemRow {
   name: string
   unit: string
   type: string
+  specification: string | null
+  source_category: string | null
+  category_pending: number
+  unit_pending: number
   opening_stock: number
   reorder_level: number
   net_weight: number | null
@@ -52,6 +56,10 @@ function toItem(r: ItemRow): Item {
     name: r.name,
     unit: r.unit,
     type: r.type as ItemType,
+    specification: r.specification,
+    sourceCategory: r.source_category,
+    categoryPending: !!r.category_pending,
+    unitPending: !!r.unit_pending,
     openingStock: r.opening_stock,
     reorderLevel: r.reorder_level,
     netWeight: r.net_weight,
@@ -130,11 +138,24 @@ function searchBlob(item: {
   location?: string | null
   rack?: string | null
   notes?: string | null
+  specification?: string | null
+  sourceCategory?: string | null
 }): string {
-  return [item.code, item.name, item.location ?? '', item.rack ?? '', item.notes ?? ''].join(' ').toLowerCase()
+  return [item.code, item.name, item.specification ?? '', item.sourceCategory ?? '', item.location ?? '', item.rack ?? '', item.notes ?? ''].join(' ').toLowerCase()
 }
 
 export const itemsRepo = {
+  pendingCategories(): string[] {
+    return query<{ category: string }>("SELECT DISTINCT COALESCE(source_category, '') category FROM items WHERE category_pending=1 ORDER BY category")
+      .map(r => r.category)
+  },
+
+  classifyPending(category: string, type: ItemType): number {
+    if (!['RM','WIP','FG','BOUGHT_OUT','CONSUMABLE','ASSET'].includes(type)) throw new Error('物料类型无效')
+    return transaction(() => run(
+      "UPDATE items SET type=?, category_pending=0, updated_at=? WHERE category_pending=1 AND COALESCE(source_category, '')=?",
+      [type, Date.now(), category]).changes)
+  },
   get(id: string): ItemWithStock | null {
     const row = queryOne<StockRow>(`${SELECT_WITH_STOCK} WHERE i.id = ?`, [id])
     return row ? toItemWithStock(row) : null
@@ -188,6 +209,10 @@ export const itemsRepo = {
       ]
       )
 
+      run('UPDATE items SET specification=?, source_category=?, category_pending=?, unit_pending=? WHERE id=?',
+        [input.specification?.trim() || null, input.sourceCategory?.trim() || null,
+          input.categoryPending ? 1 : 0, input.unitPending ? 1 : 0, id])
+
       // Honoured here rather than in the IPC handler: the input type promises it, so
       // every caller — importers, seeds, tests — has to get the same behaviour.
       if (input.suppliers?.length) itemSuppliersRepo.replaceFor(id, input.suppliers)
@@ -220,8 +245,18 @@ export const itemsRepo = {
       next.name = patch.name.trim() || current.name
       push('name', next.name)
     }
-    if (patch.unit !== undefined) push('unit', patch.unit.trim() || current.unit)
-    if (patch.type !== undefined) push('type', patch.type)
+    if (patch.unit !== undefined) {
+      push('unit', patch.unit.trim() || current.unit)
+      if (patch.unit.trim() && patch.unit.trim() !== current.unit) push('unit_pending', 0)
+    }
+    if (patch.type !== undefined) {
+      push('type', patch.type)
+      if (patch.type !== current.type || patch.categoryPending === false) push('category_pending', 0)
+    }
+    if (patch.specification !== undefined) {
+      next.specification = patch.specification?.trim() || null
+      push('specification', next.specification)
+    }
     if (patch.openingStock !== undefined) push('opening_stock', round(patch.openingStock))
     if (patch.reorderLevel !== undefined) push('reorder_level', round(patch.reorderLevel))
     if (patch.netWeight !== undefined) push('net_weight', patch.netWeight)
@@ -361,6 +396,8 @@ export const itemsRepo = {
       name: 'i.name COLLATE NOCASE ASC',
       stock_asc: `${free} ASC`,
       stock_desc: `${free} DESC`,
+      value_asc: 'cb.value_minor IS NULL ASC, cb.value_minor ASC',
+      value_desc: 'cb.value_minor IS NULL ASC, cb.value_minor DESC',
       // Most urgent first: how far below the reorder level the item has fallen.
       shortfall: `CASE WHEN i.reorder_level > 0 THEN i.reorder_level - ${free} ELSE -1e12 END DESC`,
       recent: 'i.updated_at DESC',

@@ -189,7 +189,7 @@ export function ItemDetailSheet({
                   onClick={() => archive.mutate({ id: item.id, archived: !item.archivedAt })}
                 >
                   <ArchiveIcon className="size-3.5" />
-                  {item.archivedAt ? "恢复" : 'Archive'}
+                  {item.archivedAt ? "恢复" : '归档'}
                 </Button>
                 <Button
                   size="sm"
@@ -276,17 +276,17 @@ export function ItemDetailSheet({
                         key={move.id}
                         className={cn(
                           'flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-sm',
-                          move.voidedAt && 'opacity-50'
+                          (move.voidedAt || move.reversedAt) && 'opacity-50'
                         )}
                       >
                         <DirectionIcon direction={move.direction} />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2">
-                            <span className={cn('font-medium tabular-nums', move.voidedAt && 'line-through')}>
+                            <span className={cn('font-medium tabular-nums', (move.voidedAt || move.reversedAt) && 'line-through')}>
                               {formatQty(move.qty, move.itemUnit)}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {MOVE_REASON_LABELS[move.reason] ?? move.reason}
+                              {move.reversalOfId ? '冲销' : (MOVE_REASON_LABELS[move.reason] ?? move.reason)}
                             </span>
                             {move.orderNo && (
                               <Badge variant="muted" className="h-4 px-1 text-[10px]">
@@ -301,6 +301,9 @@ export function ItemDetailSheet({
                           </p>
                           {move.voidedAt && (
                             <p className="text-[11px] text-destructive">作废原因： {move.voidedReason}</p>
+                          )}
+                          {move.reversedAt && !move.voidedAt && (
+                            <p className="text-[11px] text-destructive">已冲销 · 原记录保留</p>
                           )}
                         </div>
                       </div>
