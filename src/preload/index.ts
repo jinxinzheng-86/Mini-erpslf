@@ -50,6 +50,13 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
     confirm: (id) => invoke('purchases:confirm', id)
   },
 
+  stockInitialization: {
+    choose: () => invoke('stockInitialization:choose'),
+    review: (token, edits) => invoke('stockInitialization:review', token, edits),
+    execute: (token, edits, allowPending) => invoke('stockInitialization:execute', token, edits, allowPending),
+    exportReport: (batchId) => invoke('stockInitialization:exportReport', batchId)
+  },
+
   costs: {
     classify: () => invoke('costs:classify'),
     initialize: (input) => invoke('costs:initialize', input)

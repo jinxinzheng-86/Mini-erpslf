@@ -1,5 +1,6 @@
 import { app, dialog, ipcMain, shell, BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { writeFileSync } from 'node:fs'
 import type { AppSettings, ItemQuery, MoveQuery, OrderQuery, OrderStatus, Supplier } from '@shared/types'
 import type { ItemDetail, ItemInput, MoveInput, NewSupplierInput, OrderInput, PhotoInput } from '@shared/api'
 import {
@@ -23,6 +24,8 @@ import type { IssueDraftInput } from '@shared/issue'
 import { purchaseService } from '../services/purchase'
 import type { PurchaseDraftInput } from '@shared/purchase'
 import { inventoryCostRepo } from '../db/inventory-cost'
+import { stockInitializationService } from '../services/stock-initialization'
+import type { InitializationEdit } from '@shared/stock-initialization'
 import type { CostInitializationInput } from '@shared/api'
 import { bookProduction, issueMaterial, planOrder, purchaseSuggestions } from '../services/planning'
 import { locationSummaries, orderPacking, pickListFor, weightRollup } from '../services/packing'
@@ -73,6 +76,26 @@ async function saveAs(defaultPath: string, extension = 'csv'): Promise<string | 
 
 export function registerIpc(context: IpcContext): void {
   ctx = context
+
+  handle('stockInitialization:choose', async () => {
+    const win = focusedWindow()
+    const options = { properties: ['openFile'] as 'openFile'[], filters: [{ name: 'StockFlow 适配工作簿', extensions: ['xlsx'] }] }
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    return result.canceled || !result.filePaths[0] ? null : stockInitializationService.preview(result.filePaths[0])
+  })
+  handle('stockInitialization:review', (token: string, edits: InitializationEdit[]) =>
+    stockInitializationService.review(token, edits))
+  handle('stockInitialization:execute', (token: string, edits: InitializationEdit[], allowPending: boolean) => {
+    const result = stockInitializationService.execute(token, edits, allowPending, ctx.userDataPath)
+    notifyChanged('all')
+    return result
+  })
+  handle('stockInitialization:exportReport', async (batchId: string) => {
+    const csv = stockInitializationService.report(batchId)
+    const path = await saveAs('库存初始化结果-' + batchId + '.csv')
+    if (path) writeFileSync(path, csv, 'utf8')
+    return { path }
+  })
 
   /* --------------------------------- app ---------------------------------- */
 

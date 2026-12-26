@@ -22,7 +22,7 @@ function backupDir(userDataPath: string): string {
  * Uses SQLite's own VACUUM INTO so the snapshot is consistent even while the scheduler
  * is writing; a plain file copy of a WAL database can capture a torn state.
  */
-export function createBackup(userDataPath: string, label = 'auto'): BackupInfo | null {
+export function createBackup(userDataPath: string, label = 'auto', prune = true): BackupInfo | null {
   try {
     const dir = backupDir(userDataPath)
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -30,7 +30,7 @@ export function createBackup(userDataPath: string, label = 'auto'): BackupInfo |
     getDb().exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`)
     const info = { path: target, createdAt: Date.now(), sizeBytes: statSync(target).size }
     log.info('backup', `wrote ${target} (${Math.round(info.sizeBytes / 1024)} KB)`)
-    pruneBackups(userDataPath)
+    if (prune) pruneBackups(userDataPath)
     return info
   } catch (err) {
     log.error('backup', 'backup failed', err)

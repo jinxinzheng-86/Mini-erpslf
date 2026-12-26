@@ -1,5 +1,6 @@
 import type { IssueDraftInput, IssueResult as StockIssueResult } from './issue'
 import type { PurchaseDraftInput, PurchaseResult } from './purchase'
+import type { InitializationEdit, InitializationPreview, InitializationReview, InitializationResult } from './stock-initialization'
 import type {
   AppSettings,
   BomLineWithItems,
@@ -182,6 +183,12 @@ export interface IssueResult {
 
 /** The contract exposed on `window.api`. Every method crosses the IPC bridge. */
 export interface StockFlowApi {
+  stockInitialization: {
+    choose: () => Promise<InitializationPreview | null>
+    review: (token: string, edits: InitializationEdit[]) => Promise<InitializationReview>
+    execute: (token: string, edits: InitializationEdit[], allowPending: boolean) => Promise<InitializationResult>
+    exportReport: (batchId: string) => Promise<{ path: string | null }>
+  }
   app: {
     info: () => Promise<AppInfo>
     openExternal: (url: string) => Promise<void>

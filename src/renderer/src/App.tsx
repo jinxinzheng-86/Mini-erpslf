@@ -21,6 +21,7 @@ import { LocationsPage } from '@/pages/locations'
 import { SuppliersPage } from '@/pages/suppliers'
 import { EditablesPage } from '@/pages/editables'
 import { SettingsPage } from '@/pages/settings'
+import { StockInitializationPage } from '@/pages/stock-initialization'
 import { useLiveUpdates, useSettings } from '@/hooks/use-data'
 import { setTheme } from '@/hooks/use-theme'
 import { useUiStore } from '@/store/ui'
@@ -31,6 +32,7 @@ function AppRoutes(): React.JSX.Element {
       <Route element={<AppShell />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/items" element={<ItemsPage />} />
+        <Route path="/stock-initialization" element={<StockInitializationPage />} />
         <Route path="/bom" element={<BomPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/ledger" element={<LedgerPage />} />

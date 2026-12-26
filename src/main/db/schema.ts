@@ -607,4 +607,35 @@ migrations.push({
   }
 })
 
+migrations.push({
+  version: 7,
+  name: 'stock-initialization-batches',
+  up: (db) => {
+    db.exec(`
+      CREATE TABLE stock_initialization_batches (
+        id TEXT PRIMARY KEY, source_name TEXT NOT NULL, source_sha256 TEXT NOT NULL UNIQUE,
+        count_date TEXT NOT NULL, confirmed_at INTEGER NOT NULL, item_count INTEGER NOT NULL,
+        quantity_scaled INTEGER NOT NULL, value_minor INTEGER NOT NULL, pending_count INTEGER NOT NULL
+      );
+      CREATE TABLE stock_initialization_lines (
+        batch_id TEXT NOT NULL REFERENCES stock_initialization_batches(id),
+        item_id TEXT NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+        item_code TEXT NOT NULL, item_name TEXT NOT NULL, source_row INTEGER NOT NULL,
+        source_category TEXT NOT NULL, specification TEXT NOT NULL,
+        counted_scaled INTEGER NOT NULL, adjustment_scaled INTEGER NOT NULL, final_scaled INTEGER NOT NULL,
+        value_minor INTEGER, basis TEXT NOT NULL,
+        PRIMARY KEY(batch_id, item_id)
+      );
+      CREATE TRIGGER stock_init_batch_no_update BEFORE UPDATE ON stock_initialization_batches
+        BEGIN SELECT RAISE(ABORT, 'Initialization batch is immutable'); END;
+      CREATE TRIGGER stock_init_batch_no_delete BEFORE DELETE ON stock_initialization_batches
+        BEGIN SELECT RAISE(ABORT, 'Initialization batch is immutable'); END;
+      CREATE TRIGGER stock_init_line_no_update BEFORE UPDATE ON stock_initialization_lines
+        BEGIN SELECT RAISE(ABORT, 'Initialization line is immutable'); END;
+      CREATE TRIGGER stock_init_line_no_delete BEFORE DELETE ON stock_initialization_lines
+        BEGIN SELECT RAISE(ABORT, 'Initialization line is immutable'); END;
+    `)
+  }
+})
+
 export const LATEST_VERSION = migrations[migrations.length - 1]!.version

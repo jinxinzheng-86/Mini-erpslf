@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
   BoxesIcon,
   ClipboardListIcon,
+  ClipboardCheckIcon,
   FactoryIcon,
   LayoutDashboardIcon,
   ListIcon,
@@ -26,6 +27,7 @@ export function Sidebar(): React.JSX.Element {
   const nav = [
     { to: '/', label: "仪表盘", icon: LayoutDashboardIcon, end: true },
     { to: '/items', label: "物料", icon: BoxesIcon, badge: stats?.belowReorderCount, badgeTone: 'warning' as const },
+    { to: '/stock-initialization', label: "库存初始化", icon: ClipboardCheckIcon },
     { to: '/bom', label: "物料清单", icon: FactoryIcon },
     { to: '/orders', label: "订单", icon: ClipboardListIcon, badge: stats?.openOrderCount },
     { to: '/ledger', label: "库存流水", icon: ScrollTextIcon },
