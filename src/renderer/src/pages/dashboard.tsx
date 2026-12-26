@@ -1,88 +1,109 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { ArrowUpIcon, FactoryIcon, ShoppingCartIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { useItems, useOverview } from '@/hooks/use-data'
-import { useUiStore } from '@/store/ui'
-import { ITEM_TYPES } from '@shared/types'
-import type { ItemQuery } from '@shared/types'
-import { ItemDetailSheet } from '@/features/item-detail-sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { MetricCard, PageContainer, PageHeader, SectionCard } from '@/components/page-layout'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useOverview } from '@/hooks/use-data'
 import { usePageLoadTiming } from '@/hooks/use-perf'
-
-function money(cents: number | null | undefined): string {
-  if (cents == null) return '待初始化'
-  const n = BigInt(cents)
-  return '¥' + (n / 100n).toLocaleString('zh-CN') + '.' + (n % 100n).toString().padStart(2, '0')
-}
-function unitCost(micros: number | null | undefined): string {
-  if (micros == null) return '—'
-  const n = BigInt(micros)
-  return '¥' + (n / 1000000n).toString() + '.' + (n % 1000000n).toString().padStart(6, '0')
-}
+import { DOCUMENT_STATUS_LABELS, documentTypeLabel, formatDate, formatMoneyMinor } from '@/lib/format'
 
 export function DashboardPage(): React.JSX.Element {
-  const navigate = useNavigate()
-  const { openMoveForm, openItemId, setOpenItem } = useUiStore()
-  const { data: overview, isLoading: statsLoading } = useOverview()
-  const [search, setSearch] = useState('')
-  const [sort, setSort] = useState<ItemQuery['sort']>('code')
-  const [page, setPage] = useState(0)
-  const { data, isLoading } = useItems({ search, sort, limit: 50, offset: page * 50 })
-  usePageLoadTiming('dashboard', !statsLoading && !isLoading && !!overview && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
-  const tiles = [
-    ['物料总数', overview?.itemCount.toLocaleString('zh-CN') ?? '—'],
-    ['库存总金额', overview ? money(overview.inventoryValueMinor) : '—'],
-    ['库存预警', overview?.belowReorderCount.toLocaleString('zh-CN') ?? '—'],
-    ['待处理单据', overview?.pendingDocumentCount.toLocaleString('zh-CN') ?? '—']
-  ]
-  return <div className="space-y-4 p-5">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-2xl font-semibold">库存管理</h1>
-      <div className="flex gap-2">
-        <Button onClick={() => openMoveForm({ direction: 'in' })}>采购入库</Button>
-        <Button variant="outline" onClick={() => openMoveForm({ direction: 'out' })}>普通出库</Button>
-        <Button variant="outline" onClick={() => navigate('/stock-initialization')}>库存初始化</Button>
+  const { data: overview, isLoading } = useOverview()
+  usePageLoadTiming('dashboard', !isLoading && !!overview, `documents=${overview?.recentDocuments.length ?? 0}`)
+
+  const warningHint = overview
+    ? overview.belowReorderCount > 0 ? '低于或等于补货点的物料' : '暂无低于补货点的物料'
+    : undefined
+  const documentHint = overview
+    ? overview.pendingDocumentCount > 0 ? '草稿状态的采购或销售单据' : '暂无待处理草稿单据'
+    : undefined
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="库存总览"
+        description="库存数量、金额与近期业务一览。常用业务从这里进入独立模块办理。"
+        actions={
+          <>
+            <Button asChild>
+              <Link to="/purchases"><ShoppingCartIcon className="size-4" />采购入库</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/assembly"><FactoryIcon className="size-4" />组装生产</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/sales"><ArrowUpIcon className="size-4" />销售出库</Link>
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="物料总数" value={isLoading ? '—' : overview?.itemCount.toLocaleString('zh-CN') ?? '—'} hint="启用中的物料档案" />
+        <MetricCard
+          label="库存总金额"
+          value={isLoading ? '—' : formatMoneyMinor(overview?.inventoryValueMinor)}
+          hint={overview?.pendingCostCount ? `另有 ${overview.pendingCostCount} 项成本待确认，未计入金额` : '已按确认成本计价'}
+        />
+        <MetricCard label="库存预警" value={isLoading ? '—' : overview?.belowReorderCount.toLocaleString('zh-CN') ?? '—'} hint={warningHint} />
+        <MetricCard label="待处理单据" value={isLoading ? '—' : overview?.pendingDocumentCount.toLocaleString('zh-CN') ?? '—'} hint={documentHint} />
       </div>
-    </div>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map(([label, value]) => <div key={label} className="rounded-lg border p-4">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      </div>)}
-    </div>
-    {!!overview?.pendingCostCount && <p className="text-sm text-muted-foreground">库存金额仅包含已确认成本。{overview.pendingCostCount} 项待确认成本的物料需先在物料详情中初始化成本。</p>}
-    <div className="flex flex-wrap items-center gap-2">
-      <h2 className="mr-2 text-lg font-semibold">库存明细</h2>
-      <Input className="max-w-sm" placeholder="搜索编码、名称、规格" value={search}
-        onChange={e => { setSearch(e.target.value); setPage(0) }} />
-      <select className="rounded-md border bg-background px-2 py-2 text-sm" value={sort}
-        onChange={e => { setSort(e.target.value as ItemQuery['sort']); setPage(0) }}>
-        <option value="code">编码排序</option><option value="stock_desc">数量从高到低</option>
-        <option value="stock_asc">数量从低到高</option><option value="value_desc">金额从高到低</option>
-        <option value="value_asc">金额从低到高</option>
-      </select>
-    </div>
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted"><tr>{['编码','名称','规格型号','单位','库存数量','单位成本','库存金额','类型'].map(h =>
-          <th key={h} className="whitespace-nowrap px-3 py-2">{h}</th>)}</tr></thead>
-        <tbody>{(data?.items ?? []).map(item => <tr key={item.id} className="cursor-pointer border-t hover:bg-muted/40"
-          onClick={() => useUiStore.getState().setOpenItem(item.id)}>
-          <td className="px-3 py-2 font-mono">{item.code}</td><td className="px-3 py-2">{item.name}</td>
-          <td className="px-3 py-2">{item.specification || '—'}</td><td className="px-3 py-2">{item.unit}{item.unitPending && '（待确认）'}</td>
-          <td className="px-3 py-2 tabular-nums">{item.currentStock}</td>
-          <td className="px-3 py-2">{item.costStatus === 'pending' ? '待初始化' : unitCost(item.averageCostMicros)}</td>
-          <td className="px-3 py-2">{item.costStatus === 'pending' ? '待初始化' : money(item.inventoryValueMinor)}</td>
-          <td className="px-3 py-2">{item.categoryPending ? '待分类' : ITEM_TYPES.find(t => t.value === item.type)?.label}</td>
-        </tr>)}</tbody>
-      </table>
-      {!isLoading && !data?.total && <p className="p-4 text-sm text-muted-foreground">{search.trim() ? '没有匹配的库存记录，请调整搜索条件。' : '暂无库存记录，请先创建物料或办理采购入库。'}</p>}
-    </div>
-    <div className="flex items-center gap-3 text-sm">
-      <Button variant="outline" disabled={!page} onClick={() => setPage(p => p - 1)}>上一页</Button>
-      第 {page + 1} 页，共 {data?.total ?? 0} 条
-      <Button variant="outline" disabled={(page + 1) * 50 >= (data?.total ?? 0)} onClick={() => setPage(p => p + 1)}>下一页</Button>
-    </div>
-    <ItemDetailSheet itemId={openItemId} onClose={() => setOpenItem(null)} />
-  </div>
+
+      {!!overview?.pendingCostCount && (
+        <p className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+          {overview.pendingCostCount} 项有库存的物料成本待确认，请打开物料详情核实库存金额并录入成本依据。
+        </p>
+      )}
+
+      <SectionCard
+        title="最近业务"
+        description="最近确认的采购入库、销售出库及其他普通出库单据。"
+        actions={<Button asChild variant="ghost" size="sm"><Link to="/documents">查看全部单据</Link></Button>}
+      >
+        {isLoading ? (
+          <div className="space-y-2 p-4"><Skeleton className="h-9" /><Skeleton className="h-9" /><Skeleton className="h-9" /></div>
+        ) : !overview?.recentDocuments.length ? (
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+            暂无业务单据。请先到「物料档案」建立物料，再到「采购入库」办理入库。
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-28">日期</TableHead>
+                  <TableHead>单据编号</TableHead>
+                  <TableHead>类型</TableHead>
+                  <TableHead>状态</TableHead>
+                  <TableHead className="text-right">金额</TableHead>
+                  <TableHead className="w-24 text-right">明细</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {overview.recentDocuments.map((doc) => (
+                  <TableRow key={`${doc.kind}-${doc.id}`}>
+                    <TableCell className="text-muted-foreground">{formatDate(doc.businessDate)}</TableCell>
+                    <TableCell>
+                      <Link
+                        to={`/documents?kind=${doc.kind}&q=${encodeURIComponent(doc.documentNo)}`}
+                        className="font-mono text-xs underline-offset-4 hover:underline"
+                      >{doc.documentNo}</Link>
+                    </TableCell>
+                    <TableCell>{documentTypeLabel(doc)}</TableCell>
+                    <TableCell>
+                      <Badge variant={doc.status === 'confirmed' ? 'muted' : 'warning'}>{DOCUMENT_STATUS_LABELS[doc.status] ?? doc.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{doc.status === 'confirmed' ? formatMoneyMinor(doc.amountMinor) : '—'}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{doc.lineCount} 行</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </SectionCard>
+    </PageContainer>
+  )
 }

@@ -39,7 +39,7 @@ interface UiState {
   setMoveFilters: (patch: Partial<MoveQuery>) => void
 }
 
-const DEFAULT_ITEM_FILTERS: ItemQuery = { scope: 'active', type: 'all', sort: 'code', limit: 300 }
+const DEFAULT_ITEM_FILTERS: ItemQuery = { scope: 'active', type: 'all', sort: 'code', limit: 50, offset: 0 }
 const DEFAULT_ORDER_FILTERS: OrderQuery = { sort: 'recent', limit: 200 }
 const DEFAULT_MOVE_FILTERS: MoveQuery = { direction: 'all', limit: 200 }
 

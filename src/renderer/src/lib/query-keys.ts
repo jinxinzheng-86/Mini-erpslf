@@ -1,4 +1,4 @@
-import type { ItemQuery, MoveQuery, OrderQuery } from '@shared/types'
+import type { DocumentQuery, ItemQuery, MoveQuery, OrderQuery } from '@shared/types'
 
 /** Single source of truth for cache keys, so invalidation stays predictable. */
 export const qk = {
@@ -36,6 +36,11 @@ export const qk = {
   // 根键同时覆盖旧统计与当前总览，现有 mutation 的 invalidate 无需逐处修改。
   stats: ['dashboard'] as const,
   overview: ['dashboard', 'overview'] as const,
+  documents: (query: DocumentQuery) => ['documents', 'list', query] as const,
+  document: (kind: string, id: string) => ['documents', 'detail', kind, id] as const,
+  documentsRoot: ['documents'] as const,
+  reportsRoot: ['reports'] as const,
+  inventoryReport: ['reports', 'inventory'] as const,
   backups: ['backups'] as const
 }
 
@@ -45,7 +50,7 @@ export const qk = {
  * than it looks like it should — these lists are deliberately generous.
  */
 export const INVALIDATION_MAP: Record<string, readonly (readonly string[])[]> = {
-  items: [['items'], ['bom'], ['purchasing'], ['locations'], ['dashboard'], ['orders'], ['plans'], ['editables']],
+  items: [['items'], ['bom'], ['purchasing'], ['locations'], ['dashboard'], ['orders'], ['plans'], ['editables'], ['documents'], ['reports']],
   suppliers: [['suppliers'], ['items'], ['purchasing'], ['plans']],
   purchasing: [['purchasing'], ['suppliers'], ['dashboard']],
   editables: [['editables'], ['items'], ['orders']],

@@ -16,7 +16,7 @@ import { useUiStore } from '@/store/ui'
  */
 export function SupplierFormDialog(): React.JSX.Element {
   const { supplierFormOpen, supplierFormId, closeSupplierForm } = useUiStore()
-  const { data: suppliers } = useSuppliers()
+  const { data: suppliers } = useSuppliers(undefined, supplierFormOpen)
   const existing = suppliers?.find((s) => s.id === supplierFormId)
 
   const [name, setName] = useState('')

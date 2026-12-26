@@ -8,12 +8,18 @@ import { AppShell } from '@/components/layout/app-shell'
 import { CommandPalette } from '@/features/command-palette'
 import { ItemFormDialog } from '@/features/item-form-dialog'
 import { MoveFormDialog } from '@/features/move-form-dialog'
+import { SupplierFormDialog } from '@/features/supplier-form-dialog'
 import { OnboardingFlow } from '@/pages/onboarding'
 import { DashboardPage } from '@/pages/dashboard'
 import { ItemsPage } from '@/pages/items'
+import { SuppliersPage } from '@/pages/suppliers'
 import { LedgerPage } from '@/pages/ledger'
 import { SettingsPage } from '@/pages/settings'
 import { StockInitializationPage } from '@/pages/stock-initialization'
+import { InventoryPage } from '@/pages/inventory'
+import { DocumentsPage, PurchasePage, SalesPage } from '@/pages/documents'
+import { ReportsPage } from '@/pages/reports'
+import { AssemblyPendingPage, BomPendingPage, ReturnsPendingPage } from '@/pages/pending-modules'
 import { useLiveUpdates, useSettings } from '@/hooks/use-data'
 import { setTheme } from '@/hooks/use-theme'
 import { RouteTiming, useAppReadyTiming } from '@/hooks/use-perf'
@@ -27,8 +33,17 @@ function AppRoutes(): React.JSX.Element {
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/items" element={<ItemsPage />} />
+          <Route path="/bom" element={<BomPendingPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
+          <Route path="/purchases" element={<PurchasePage />} />
+          <Route path="/sales" element={<SalesPage />} />
+          <Route path="/assembly" element={<AssemblyPendingPage />} />
+          <Route path="/returns" element={<ReturnsPendingPage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/stock-initialization" element={<StockInitializationPage />} />
           <Route path="/ledger" element={<LedgerPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
@@ -58,6 +73,33 @@ function NavBridge(): null {
           break
         case 'stock-initialization':
           navigate('/stock-initialization')
+          break
+        case 'bom':
+          navigate('/bom')
+          break
+        case 'suppliers':
+          navigate('/suppliers')
+          break
+        case 'purchases':
+          navigate('/purchases')
+          break
+        case 'sales':
+          navigate('/sales')
+          break
+        case 'assembly':
+          navigate('/assembly')
+          break
+        case 'returns':
+          navigate('/returns')
+          break
+        case 'inventory':
+          navigate('/inventory')
+          break
+        case 'documents':
+          navigate('/documents')
+          break
+        case 'reports':
+          navigate('/reports')
           break
         case 'ledger':
           navigate('/ledger')
@@ -127,6 +169,7 @@ export default function App(): React.JSX.Element {
           <CommandPalette />
           <ItemFormDialog />
           <MoveFormDialog />
+          <SupplierFormDialog />
         </>
       )}
       <Toaster />

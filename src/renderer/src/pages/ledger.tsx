@@ -21,7 +21,6 @@ import {
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import { DirectionIcon, ItemCode } from '@/components/stock-bits'
-import { qk } from '@/lib/query-keys'
 import { formatDate, formatQty, MOVE_REASON_LABELS, pluralise } from '@/lib/format'
 import { useAppMutation, useMoves } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
@@ -51,7 +50,6 @@ export function LedgerPage(): React.JSX.Element {
   const voidMove = useAppMutation(
     ({ id, reason }: { id: string; reason: string }) => window.api.moves.void(id, reason),
     {
-      invalidate: [qk.movesRoot, qk.itemsRoot, qk.ordersRoot, qk.plansRoot, qk.purchasing, qk.stats],
       successMessage: '冲销已确认',
       onSuccess: (result) => {
         if (result.ok) {
@@ -66,6 +64,10 @@ export function LedgerPage(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
+      <div className="px-4 pb-3 pt-5">
+        <h1 className="text-2xl font-semibold tracking-tight">库存流水</h1>
+        <p className="mt-1 text-sm text-muted-foreground">每笔库存业务的数量与成本变化记录，按确认顺序保存成本快照；错误记录通过冲销保留历史。</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
         <div className="relative min-w-48 flex-1">
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />

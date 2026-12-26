@@ -5,6 +5,11 @@ import type {
   AppSettings,
   DashboardOverview,
   DashboardStats,
+  DocumentDetail,
+  DocumentKind,
+  DocumentQuery,
+  DocumentSummary,
+  InventoryReport,
   ItemQuery,
   ItemWithStock,
   LocationSummary,
@@ -39,8 +44,27 @@ export function useOverview(): UseQueryResult<DashboardOverview> {
   return useQuery({ queryKey: qk.overview, queryFn: () => api().dashboard.overview(), staleTime: 15_000 })
 }
 
-export function useSuppliers(search?: string): UseQueryResult<Supplier[]> {
-  return useQuery({ queryKey: qk.suppliers(search), queryFn: () => api().suppliers.list(search), staleTime: 30_000 })
+export function useDocuments(query: DocumentQuery, enabled = true): UseQueryResult<{ items: DocumentSummary[]; total: number }> {
+  return useQuery({
+    queryKey: qk.documents(query), queryFn: () => api().documents.list(query),
+    enabled, placeholderData: (prev) => prev, staleTime: 10_000
+  })
+}
+
+export function useDocument(kind: DocumentKind | null, id: string | null): UseQueryResult<DocumentDetail | null> {
+  return useQuery({
+    queryKey: qk.document(kind ?? 'none', id ?? 'none'),
+    queryFn: () => (kind && id ? api().documents.get(kind, id) : Promise.resolve(null)),
+    enabled: !!kind && !!id
+  })
+}
+
+export function useInventoryReport(): UseQueryResult<InventoryReport> {
+  return useQuery({ queryKey: qk.inventoryReport, queryFn: () => api().reports.inventory(), staleTime: 15_000 })
+}
+
+export function useSuppliers(search?: string, enabled = true): UseQueryResult<Supplier[]> {
+  return useQuery({ queryKey: qk.suppliers(search), queryFn: () => api().suppliers.list(search), staleTime: 30_000, enabled })
 }
 
 export function useItems(query: ItemQuery, enabled = true): UseQueryResult<{ items: ItemWithStock[]; total: number }> {

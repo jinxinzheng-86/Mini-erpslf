@@ -77,11 +77,13 @@ export function ItemsPage(): React.JSX.Element {
   const { itemFilters, setItemFilters, resetItemFilters, openItemForm, openMoveForm, setOpenItem, openItemId, searchFocusToken } =
     useUiStore()
   const [searchText, setSearchText] = useState(itemFilters.search ?? '')
+  const [page, setPage] = useState(0)
   const debouncedSearch = useDebouncedValue(searchText, 250)
   useEffect(() => {
     if ((itemFilters.search ?? '') !== debouncedSearch) setItemFilters({ search: debouncedSearch })
   }, [debouncedSearch, itemFilters.search, setItemFilters])
-  const { data, isLoading, isPlaceholderData } = useItems(itemFilters)
+  useEffect(() => { setPage(0) }, [itemFilters])
+  const { data, isLoading, isPlaceholderData } = useItems({ ...itemFilters, limit: 50, offset: page * 50 })
   usePageLoadTiming('items', !isLoading && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const { data: suppliers } = useSuppliers()
   const { data: locations } = useItemLocations()
@@ -92,6 +94,7 @@ export function ItemsPage(): React.JSX.Element {
   }, [searchFocusToken])
 
   const items = data?.items ?? []
+  const pages = Math.max(1, Math.ceil((data?.total ?? 0) / 50))
   const filtered =
     !!itemFilters.search ||
     itemFilters.type !== 'all' ||
@@ -101,6 +104,10 @@ export function ItemsPage(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
+      <div className="px-4 pb-3 pt-5">
+        <h1 className="text-2xl font-semibold tracking-tight">物料档案</h1>
+        <p className="mt-1 text-sm text-muted-foreground">维护物料编码、规格型号、单位、类型和补货点；点击行查看详情与成本初始化。</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
         <div className="relative min-w-48 flex-1">
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -400,6 +407,12 @@ export function ItemsPage(): React.JSX.Element {
             </TableBody>
           </Table>
         )}
+      </div>
+
+      <div className="flex items-center gap-3 border-t px-4 py-2.5 text-sm">
+        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>上一页</Button>
+        <span className="text-muted-foreground">第 {Math.min(page + 1, pages)} / {pages} 页 · 每页 50 条</span>
+        <Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage((value) => value + 1)}>下一页</Button>
       </div>
 
       <ItemDetailSheet itemId={openItemId} onClose={() => setOpenItem(null)} />

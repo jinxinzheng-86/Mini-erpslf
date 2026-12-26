@@ -484,6 +484,38 @@ export interface DocumentDetail {
   lines: DocumentLine[]
 }
 
+export interface DocumentQuery {
+  kind?: 'all' | DocumentKind
+  status?: 'all' | DocumentStatus
+  search?: string
+  limit?: number
+  offset?: number
+}
+
+export interface InventoryReport {
+  byType: {
+    type: ItemType
+    label: string
+    itemCount: number
+    valueMinor: number
+    pendingCount: number
+  }[]
+  movements: {
+    category: string
+    direction: MoveDirection
+    count: number
+    amountMinor: number
+  }[]
+  topValue: {
+    id: string
+    code: string
+    name: string
+    unit: string
+    currentStock: number
+    valueMinor: number
+  }[]
+}
+
 /** 当前库存总览只需要这些字段；不触发旧订单/计划/BOM 统计。 */
 export interface DashboardOverview {
   itemCount: number

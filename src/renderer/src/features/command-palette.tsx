@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  ArrowDownUpIcon,
-  BoxesIcon,
-  DatabaseIcon,
-  LayoutDashboardIcon,
-  PlusIcon,
-  ScrollTextIcon,
-  SettingsIcon
-} from 'lucide-react'
+import { ArrowDownUpIcon, BoxesIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react'
 import {
   CommandDialog,
   CommandEmpty,
@@ -21,16 +13,19 @@ import {
 import { useItems } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { formatQty } from '@/lib/format'
+import { ALL_NAV_ITEMS } from '@/lib/navigation'
+import { useDebouncedValue } from '@/hooks/use-debounce'
 
 /** Type-anywhere jump to any item or page. */
 export function CommandPalette(): React.JSX.Element {
   const navigate = useNavigate()
   const { paletteOpen, openPalette, closePalette, openItemForm, openMoveForm, setOpenItem } = useUiStore()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 200)
 
   // Search the master rather than only what is on screen, capped so a big master does
   // not make every keystroke expensive.
-  const { data: itemsResult } = useItems({ search: search || undefined, scope: 'active', limit: 8, sort: 'code' }, paletteOpen)
+  const { data: itemsResult } = useItems({ search: debouncedSearch || undefined, scope: 'active', limit: 8, sort: 'code' }, paletteOpen)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -51,7 +46,7 @@ export function CommandPalette(): React.JSX.Element {
 
   return (
     <CommandDialog open={paletteOpen} onOpenChange={(open) => (open ? openPalette() : closePalette())}>
-      <CommandInput placeholder="搜索物料、订单或跳转页面…" value={search} onValueChange={setSearch} />
+      <CommandInput placeholder="搜索物料或跳转功能页面…" value={search} onValueChange={setSearch} />
       <CommandList>
         <CommandEmpty>未找到结果。</CommandEmpty>
 
@@ -85,24 +80,18 @@ export function CommandPalette(): React.JSX.Element {
             新建物料
           </CommandItem>
           <CommandItem value="record movement stock purchase" onSelect={() => run(() => openMoveForm({ direction: 'in' }))}>
-            <ArrowDownUpIcon className="size-3.5" />
+            <ShoppingCartIcon className="size-3.5" />
             采购入库
           </CommandItem>
           <CommandItem value="record movement stock ordinary issue" onSelect={() => run(() => openMoveForm({ direction: 'out' }))}>
             <ArrowDownUpIcon className="size-3.5" />
-            普通出库
+            销售出库 / 其他出库
           </CommandItem>
         </CommandGroup>
 
-        <CommandGroup heading="前往">
-          {[
-            { label: "库存首页", to: '/', icon: LayoutDashboardIcon },
-            { label: "物料档案", to: '/items', icon: BoxesIcon },
-            { label: "库存初始化", to: '/stock-initialization', icon: DatabaseIcon },
-            { label: "库存流水", to: '/ledger', icon: ScrollTextIcon },
-            { label: "设置与备份", to: '/settings', icon: SettingsIcon }
-          ].map((page) => (
-            <CommandItem key={page.to} value={`go ${page.label}`} onSelect={() => run(() => navigate(page.to))}>
+        <CommandGroup heading="功能导航">
+          {ALL_NAV_ITEMS.map((page) => (
+            <CommandItem key={page.to} value={`go ${page.label} ${page.to}`} onSelect={() => run(() => navigate(page.to))}>
               <page.icon className="size-3.5" />
               {page.label}
             </CommandItem>

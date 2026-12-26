@@ -10,7 +10,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { qk } from '@/lib/query-keys'
 import { formatQty, MOVE_REASON_LABELS, toDateInput, fromDateInput } from '@/lib/format'
 import { useAppMutation, useItems, useSettings } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
@@ -89,7 +88,6 @@ export function MoveFormDialog(): React.JSX.Element {
     }
     return window.api.purchases.confirm(purchaseDraft.current)
   }, {
-    invalidate: [qk.movesRoot, qk.itemsRoot, qk.stats, qk.ordersRoot, qk.plansRoot, qk.locationSummaries],
     successMessage: '采购入库已确认',
     onSuccess: () => closeMoveForm()
   })
@@ -102,7 +100,6 @@ export function MoveFormDialog(): React.JSX.Element {
     }
     return window.api.issues.confirm(issueDraft.current)
   }, {
-    invalidate: [qk.movesRoot, qk.itemsRoot, qk.stats, qk.ordersRoot, qk.plansRoot, qk.locationSummaries],
     successMessage: '出库已确认',
     onSuccess: () => closeMoveForm()
   })

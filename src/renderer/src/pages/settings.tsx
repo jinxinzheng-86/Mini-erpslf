@@ -57,6 +57,10 @@ export function SettingsPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-5">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">设置与备份</h1>
+        <p className="mt-1 text-sm text-muted-foreground">查看数据库位置，管理备份与恢复及默认资料设置。</p>
+      </div>
       {/* --------------------------- company --------------------------- */}
       <Card>
         <CardHeader className="pb-3">

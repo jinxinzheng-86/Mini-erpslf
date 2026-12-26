@@ -160,6 +160,15 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
     overview: () => invoke('dashboard:overview')
   },
 
+  documents: {
+    list: (query) => invoke('documents:list', query),
+    get: (kind, id) => invoke('documents:get', kind, id)
+  },
+
+  reports: {
+    inventory: () => invoke('reports:inventory')
+  },
+
   backup: {
     list: () => invoke('backup:list'),
     create: () => invoke('backup:create'),

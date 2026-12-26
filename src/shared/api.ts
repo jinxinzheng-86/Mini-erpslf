@@ -54,6 +54,13 @@ export type NavPage =
   | 'items'
   | 'stock-initialization'
   | 'suppliers'
+  | 'purchases'
+  | 'sales'
+  | 'assembly'
+  | 'returns'
+  | 'inventory'
+  | 'documents'
+  | 'reports'
   | 'bom'
   | 'orders'
   | 'ledger'
@@ -410,6 +417,15 @@ export interface StockFlowApi {
   dashboard: {
     stats: () => Promise<DashboardStats>
     overview: () => Promise<import('./types').DashboardOverview>
+  }
+
+  documents: {
+    list: (query?: import('./types').DocumentQuery) => Promise<{ items: import('./types').DocumentSummary[]; total: number }>
+    get: (kind: import('./types').DocumentKind, id: string) => Promise<import('./types').DocumentDetail | null>
+  }
+
+  reports: {
+    inventory: () => Promise<import('./types').InventoryReport>
   }
 
   backup: {

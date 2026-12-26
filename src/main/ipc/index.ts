@@ -1,7 +1,7 @@
 import { app, dialog, ipcMain, shell, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
-import type { AppSettings, ItemQuery, MoveQuery, OrderQuery, OrderStatus, Supplier } from '@shared/types'
+import type { AppSettings, DocumentKind, DocumentQuery, ItemQuery, MoveQuery, OrderQuery, OrderStatus, Supplier } from '@shared/types'
 import type { ItemDetail, ItemInput, MoveInput, NewSupplierInput, OrderInput, PerfReport, PhotoInput } from '@shared/api'
 import {
   bomRepo,
@@ -17,7 +17,9 @@ import {
   settingsRepo,
   statsRepo,
   suppliersRepo,
-  run
+  run,
+  documentsRepo,
+  reportsRepo
 } from '../db'
 import { issueService } from '../services/issues'
 import type { IssueDraftInput } from '@shared/issue'
@@ -194,14 +196,13 @@ export function registerIpc(context: IpcContext): void {
   handle('issues:createDraft', (input: IssueDraftInput) => issueService.createDraft(input))
   handle('issues:confirm', (id: string) => {
     const result = issueService.confirm(id)
+    // moves 的失效列表已包含 items、dashboard、documents、reports，无需重复广播。
     notifyChanged('moves')
-    notifyChanged('items')
     return result
   })
   handle('issues:reverse', (id: string, reason: string) => {
     const result = issueService.reverse(id, reason)
     notifyChanged('moves')
-    notifyChanged('items')
     return result
   })
 
@@ -209,7 +210,6 @@ export function registerIpc(context: IpcContext): void {
   handle('purchases:confirm', (id: string) => {
     const result = purchaseService.confirm(id)
     notifyChanged('moves')
-    notifyChanged('items')
     return result
   })
 
@@ -539,6 +539,10 @@ export function registerIpc(context: IpcContext): void {
 
   /* --------------------------------- moves -------------------------------- */
 
+  handle('documents:list', (query?: DocumentQuery) => documentsRepo.list(query ?? {}))
+  handle('documents:get', (kind: DocumentKind, id: string) => documentsRepo.get(kind, id))
+  handle('reports:inventory', () => reportsRepo.inventory())
+
   handle('moves:list', (query?: MoveQuery) => movesRepo.list(query ?? {}))
 
   handle('moves:create', (input: MoveInput) => {
@@ -576,7 +580,6 @@ export function registerIpc(context: IpcContext): void {
     })()
     if (result.ok) {
       notifyChanged('moves')
-      notifyChanged('items')
       if (move?.orderId) {
         notifyChanged('plans')
         notifyChanged('orders')

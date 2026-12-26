@@ -43,6 +43,10 @@ export function SuppliersPage(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
+      <div className="px-4 pb-3 pt-5">
+        <h1 className="text-2xl font-semibold tracking-tight">供应商管理</h1>
+        <p className="mt-1 text-sm text-muted-foreground">维护简单的供应来源、联系人、电话和交货周期。</p>
+      </div>
       <div className="flex items-center gap-2 border-b px-4 py-2.5">
         <div className="relative min-w-48 flex-1">
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -70,7 +74,7 @@ export function SuppliersPage(): React.JSX.Element {
           <EmptyState
             icon={TruckIcon}
             title={search ? "无匹配供应商" : "暂无供应商"}
-            description="为物料设置供应商后，可按供应商汇总采购需求。"
+            description="可建立供应商档案，并在物料档案中记录主要供应来源。"
             action={<Button onClick={() => openSupplierForm()}>添加供应商</Button>}
           />
         ) : (

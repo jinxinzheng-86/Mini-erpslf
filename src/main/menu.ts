@@ -59,10 +59,23 @@ export function buildAppMenu(
     {
       label: '导航',
       submenu: [
-        { label: '库存首页', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
+        { label: '库存总览', accelerator: 'CmdOrCtrl+1', click: go('dashboard') },
+        { type: 'separator' },
         { label: '物料档案', accelerator: 'CmdOrCtrl+2', click: go('items') },
+        { label: 'BOM配方管理', click: go('bom') },
+        { label: '供应商管理', click: go('suppliers') },
+        { type: 'separator' },
+        { label: '采购入库', click: go('purchases') },
+        { label: '销售出库', click: go('sales') },
+        { label: '组装生产', click: go('assembly') },
+        { label: '退料与库存调整', click: go('returns') },
+        { type: 'separator' },
+        { label: '库存查询', click: go('inventory') },
+        { label: '单据管理', click: go('documents') },
         { label: '库存初始化', accelerator: 'CmdOrCtrl+3', click: go('stock-initialization') },
         { label: '库存流水', accelerator: 'CmdOrCtrl+4', click: go('ledger') },
+        { type: 'separator' },
+        { label: '库存报表', click: go('reports') },
         { label: '设置与备份', accelerator: 'CmdOrCtrl+5', click: go('settings') }
       ]
     },

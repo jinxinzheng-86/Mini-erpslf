@@ -13,6 +13,44 @@ export function formatQty(value: number | null | undefined, unit?: string): stri
   return unit ? `${text} ${unit}` : text
 }
 
+/** 分 → ¥金额文本，避免金额经过 JS 浮点。 */
+export function formatMoneyMinor(minor: number | null | undefined, unknown = '—'): string {
+  if (minor == null) return unknown
+  const value = BigInt(minor)
+  const negative = value < 0n
+  const abs = negative ? -value : value
+  return `${negative ? '-' : ''}¥${(abs / 100n).toLocaleString('zh-CN')}.${(abs % 100n).toString().padStart(2, '0')}`
+}
+
+/** 单位成本（百万分之一元）→ 保留六位小数的展示文本。 */
+export function formatUnitCostMicros(micros: number | null | undefined, unknown = '—'): string {
+  if (micros == null) return unknown
+  const value = BigInt(micros)
+  return `¥${(value / 1_000_000n).toLocaleString('zh-CN')}.${(value % 1_000_000n).toString().padStart(6, '0')}`
+}
+
+export function formatScaledQty(scaled: number | null | undefined, unit?: string): string {
+  if (scaled == null) return '—'
+  return formatQty(scaled / 10_000, unit)
+}
+
+export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
+  draft: '草稿',
+  confirmed: '已确认'
+}
+
+/** 单据类型的中文名称；采购为采购入库，出库按业务原因区分。 */
+export function documentTypeLabel(doc: { kind: string; reason?: string | null }): string {
+  if (doc.kind === 'purchase') return '采购入库'
+  return ({
+    sale: '销售出库',
+    other: '其他出库',
+    issue: '订单领料',
+    adjustment: '其他出库',
+    return: '其他出库'
+  } as Record<string, string>)[doc.reason ?? ''] ?? '普通出库'
+}
+
 export function formatWeight(kg: number | null | undefined): string {
   if (kg == null) return '—'
   if (kg === 0) return '0 kg'

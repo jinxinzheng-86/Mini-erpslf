@@ -1,37 +1,38 @@
 # StockFlow 项目交接
 
-## 当前交付状态（2026-12-26）
+## 当前状态（第二阶段，2026-12-26）
 
-当前交付是可在 Windows x64 上直接运行的免安装便携目录和 ZIP。用户操作见 [WINDOWS-使用说明.md](WINDOWS-使用说明.md)；后续备选路线见 [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md)，当前阶段不进入 3B。
+当前版本恢复了完整的业务导航结构，仍定位为轻量级本地 Windows 库存与组装成本软件。详细使用见 [WINDOWS-使用说明.md](WINDOWS-使用说明.md)，本轮验收见 [ACCEPTANCE_PHASE2.md](ACCEPTANCE_PHASE2.md)，后续生产设计见 [BOM_ASSEMBLY_PLAN.md](BOM_ASSEMBLY_PLAN.md)。
 
-- 数据库版本 v8。仅在已确认成本的流程中开放新建物料、采购入库、普通出库、库存与金额查询、库存流水查询与冲销、备份恢复。
-- 新增物料规格型号、来源类别、待分类标记、批量分类、库存首页金额与数量总览及排序。
-- 侧边栏、系统菜单、命令面板、路由已关闭 BOM、生产订单、采购计划、库位、供应商、基础资料入口；旧页面源码、旧数据表和历史数据保留未删除。旧业务接口仍存在但不再是日常入口。
-- 通用入库表单仅开放采购入库，普通出库仅开放销售出库/其他出库；二者都写成本余额。旧生产领料、生产入库等未接入成本闭环的入口不开放。
-- 库存流水冲销后按关联反向流水显示原记录已冲销，且不再提供重复冲销按钮。
-- 便携版使用 Electron 自带运行时，不包含数据库。正式数据在 `%APPDATA%\StockFlow\data\stockflow.db`，首次正常启动创建全新空库。
+### 已开放且已接成本闭环
 
-## 构建
+- 工作台：库存总览（物料总数、库存总金额、库存预警、待处理单据、快捷入口、近期业务）。
+- 基础资料：物料档案、供应商管理（简单档案）。
+- 库存业务：采购入库、销售出库（含其他普通出库）。独立页面；单据列表/搜索/成本快照由只读 `documentsRepo` 查询，写入继续复用 `purchaseService`/`issueService`，不重复实现。
+- 库存与单据：库存查询、单据管理、库存流水（原成本冲销）、库存初始化（适配工作簿功能保留，不导入历史 Excel）。
+- 统计与系统：库存报表、设置与备份。
 
-项目脚本需要 Bun。本机 Bun 1.5.0 安装在 `%LOCALAPPDATA%\Tools\bun\node_modules\bun\bin\bun.exe`，可从用户级安装位置调用；Node 22.23.2 与仓库已有依赖可用于直接跑测试。
+### 尚未完成、仅占位（不得宣称已实现）
 
-    bun run typecheck
-    bun run build
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-win-portable.ps1
-    Compress-Archive -LiteralPath dist\StockFlow-0.1.0-win-x64 -DestinationPath dist\StockFlow-0.1.0-win-x64.zip
+- BOM 配方管理、组装生产（领料/退料/部分完工/完工入库/成本分配/冲销）、退料与库存调整。独立页面明确「尚未完成 · 暂未开放」，无写入按钮，不产生库存流水。旧 `bom.tsx`、`orders.tsx` 等源码及旧表保留，未作为新业务入口。
+- 原生产订单、采购计划、库位、基础资料路由保持关闭并重定向总览；不要把旧入口重新挂出代替正式实现。
+- 后续方案及验收场景见 `BOM_ASSEMBLY_PLAN.md`，本轮未实施任何 BOM/组装业务逻辑。
 
-`scripts/package-win-portable.ps1` 为带 BOM 的 UTF-8，供 Windows PowerShell 5.1 执行。它复制 `node_modules/electron/dist`、`out` 和运行依赖到便携目录并复制使用说明。`out/`、`dist/` 均不入 Git。未生成 NSIS 安装包。
+## 数据库与成本
 
-## 验证
+- 当前 schema **v9**：v8 的物料规格/待分类、库存/成本/采购/出库/冲销/初始化表原样保留；v9 追加索引与按物料下推的 `item_stock` 只读视图，不改数量金额，不改已发布 v1–v8 迁移。早期 v4–v9 实际由代码追加迁移，测试覆盖 v1–v8 升级到 v9。
+- 数量四位小数、金额分、单位成本六位，BigInt half-up；按确认顺序结转，历史成本快照不可改；未知成本 pending，禁止负库存，原成本冲销关联保护。
+- 正式数据目录 `%APPDATA%\StockFlow\data\stockflow.db`（勿用开发测试写正式库）；备份 `%APPDATA%\StockFlow\backups`；日志 `logs/main.log`。测试用 `STOCKFLOW_TEST_USER_DATA` 指向独立目录。
 
-自动测试：成本基础、采购、出库冲销、成本迁移、迁移版本、备份恢复、库存初始化专项；另跑 smoke-db/planning/packing。库存初始化完整 1,152 项真实工作簿测试未在本机执行（没有提供工作簿）。详见交付时的验收记录及 `verification` 目录。
+## 性能（第二阶段的重点之一）
 
-桌面验收：使用 `STOCKFLOW_TEST_USER_DATA` 指向独立测试目录启动便携版，通过实际界面完成新建物料、两次采购、一次采购（出库后再入库）、普通出库、出库与采购冲销、库存流水查询、关闭重开、手动备份、恢复并重启。正式默认数据库未写入任何测试数据。所有测试不处理历史 Excel。
+- 诊断与基线：[PERFORMANCE_DIAGNOSIS.md](PERFORMANCE_DIAGNOSIS.md)；优化后：[PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md)。
+- 计时日志 `src/main/lib/perf.ts`、`connection.ts`、`main/index.ts`、renderer `hooks/use-perf.ts`；`user-data/logs/main.log` 的 `[perf]` 可查启动、app-ready、page-switch、page-data、每条 IPC 总耗时/DB耗时/SQL次数、单条 SQL≥50ms。基准脚本 `scripts/perf-benchmark.mjs` 与合成夹具 `scripts/perf-fixture.mjs` 只在临时目录跑。
+- 关键收益（5000物料/10万流水）：旧 dashboard 23 SQL/632ms 改为当前总览3 SQL/约41ms；库存列表50从167ms→约9ms；库存单查74.7ms→0.37ms；采购/出库确认从约114/123ms→约1ms（仓库层中位数）；首屏隐藏预取移除、搜索防抖、分页50、短 staleTime、写后去重广播。流水极端多列 LIKE 搜索仍约412ms，大表渲染约150ms，本轮按用户要求未深入做 FTS/虚拟列表。
 
-## 数据与精度
+## 构建、测试与交付
 
-采购按确认时数量与单价入账，出库按确认时加权平均成本结转，历史成本快照不因后续采购价格改变。数量最多四位小数，金额以分存储，单位成本六位小数，核心计算使用 BigInt 定点。已确认单据、成本快照和流水不可直接改删，错误通过冲销处理。未知成本仍保持 pending，非零库存须先按依据初始化成本。
-
-## Git
-
-主分支 main，origin 为 `https://github.com/jinxinzheng-86/Mini-erpslf`，upstream 为原始 StockFlow 项目。阶段二基线 `604fa2d`，批量初始化提交 `2db7cdc`；本次 v8 收尾及可用版交付提交见 `git log`。不要提交业务数据库、备份、财务原表、`verification/`、`out/` 或 `dist/`。
+- Bun 1.5.0 在 `%LOCALAPPDATA%\Tools\bun\node_modules\bun\bin\bun.exe`（本机 PATH 未永久修改，调用时设置 PATH 或绝对路径）；Node 22.23.2。`bun run build`、`bun run smoke`；便携目录由 Windows PowerShell 5.1 执行带 BOM 的 `scripts/package-win-portable.ps1` 后 `Compress-Archive` 生成。`out/`、`dist/`、`verification/` 不入 Git。
+- 最终包：`dist/StockFlow-0.1.0-win-x64/StockFlow.exe` 与 `dist/StockFlow-0.1.0-win-x64.zip`。最终 ZIP SHA-256 见 `ACCEPTANCE_PHASE2.md` 与 git 对应提交。
+- 阶段一提交 `ad2d5b9`（诊断报告+计时设施），阶段二 `f7021b3`（性能优化），最终代码/文档提交见 `git log`。远端 origin 为 `https://github.com/jinxinzheng-86/Mini-erpslf`，upstream 为原始 StockFlow。
+- 测试：`node --experimental-strip-types --import ./scripts/cost-test-loader.mjs ./scripts/test-xxx.mjs`；成本/迁移/备份/初始化/新增 `test-document-queries` 均通过（初始化真实工作簿1项因未提供跳过）。桌面验证明细和截图在 `verification/phase2/` 与验收记录。
