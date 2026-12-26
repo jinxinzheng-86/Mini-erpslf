@@ -33,7 +33,9 @@ export const qk = {
   movesRoot: ['moves'] as const,
   purchasing: ['purchasing'] as const,
   locationSummaries: ['locations', 'summaries'] as const,
-  stats: ['dashboard', 'stats'] as const,
+  // 根键同时覆盖旧统计与当前总览，现有 mutation 的 invalidate 无需逐处修改。
+  stats: ['dashboard'] as const,
+  overview: ['dashboard', 'overview'] as const,
   backups: ['backups'] as const
 }
 
@@ -49,11 +51,11 @@ export const INVALIDATION_MAP: Record<string, readonly (readonly string[])[]> = 
   editables: [['editables'], ['items'], ['orders']],
   bom: [['bom'], ['orders'], ['plans'], ['dashboard']],
   orders: [['orders'], ['plans'], ['items'], ['purchasing'], ['dashboard']],
-  moves: [['moves'], ['items'], ['orders'], ['plans'], ['purchasing'], ['locations'], ['dashboard']],
+  moves: [['moves'], ['items'], ['orders'], ['plans'], ['purchasing'], ['locations'], ['dashboard'], ['documents'], ['reports']],
   plans: [['plans'], ['orders'], ['items'], ['purchasing'], ['dashboard']],
   settings: [['settings']],
   all: [
     ['items'], ['suppliers'], ['bom'], ['orders'], ['moves'], ['plans'],
-    ['purchasing'], ['locations'], ['editables'], ['dashboard'], ['settings']
+    ['purchasing'], ['locations'], ['editables'], ['dashboard'], ['settings'], ['documents'], ['reports']
   ]
 }

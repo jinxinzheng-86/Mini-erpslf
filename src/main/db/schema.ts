@@ -656,4 +656,42 @@ migrations.push({
   }
 })
 
+migrations.push({
+  version: 9,
+  name: 'performance-stock-lookup-and-indexes',
+  up: (db) => {
+    // 原视图每次都把全部流水聚合后才关联到单个物料。改为按物料下推的标量子查询，
+    // 列名和结果保持不变，让库存单查、分页列表只读取相关流水。
+    db.exec(`
+      DROP VIEW item_stock;
+      CREATE VIEW item_stock AS
+      SELECT
+        i.id AS item_id,
+        i.opening_stock AS opening_stock,
+        COALESCE((SELECT SUM(CASE WHEN m.direction = 'in' THEN m.qty ELSE 0 END)
+                  FROM stock_moves m WHERE m.item_id = i.id AND m.voided_at IS NULL), 0) AS total_inward,
+        COALESCE((SELECT SUM(CASE WHEN m.direction = 'out' THEN m.qty ELSE 0 END)
+                  FROM stock_moves m WHERE m.item_id = i.id AND m.voided_at IS NULL), 0) AS total_outward,
+        i.opening_stock
+          + COALESCE((SELECT SUM(CASE WHEN m.direction = 'in' THEN m.qty ELSE 0 END)
+                      FROM stock_moves m WHERE m.item_id = i.id AND m.voided_at IS NULL), 0)
+          - COALESCE((SELECT SUM(CASE WHEN m.direction = 'out' THEN m.qty ELSE 0 END)
+                      FROM stock_moves m WHERE m.item_id = i.id AND m.voided_at IS NULL), 0) AS current_stock,
+        (SELECT MAX(m.moved_at) FROM stock_moves m WHERE m.item_id = i.id AND m.voided_at IS NULL) AS last_moved_at
+      FROM items i;
+
+      CREATE INDEX IF NOT EXISTS idx_moves_item_stock
+        ON stock_moves(item_id, voided_at, direction, qty, moved_at);
+      CREATE INDEX IF NOT EXISTS idx_moves_live_order
+        ON stock_moves(moved_at DESC, created_at DESC) WHERE voided_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_moves_item_history
+        ON stock_moves(item_id, moved_at DESC, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_purchase_docs_date
+        ON purchase_receipts(business_date DESC, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_issue_docs_date
+        ON issue_documents(business_date DESC, created_at DESC);
+    `)
+  }
+})
+
 export const LATEST_VERSION = migrations[migrations.length - 1]!.version

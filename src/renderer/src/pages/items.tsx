@@ -19,6 +19,7 @@ import { useUiStore } from '@/store/ui'
 import { formatQty, formatWeight, pluralise } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { usePageLoadTiming } from '@/hooks/use-perf'
+import { useDebouncedValue } from '@/hooks/use-debounce'
 
 function costText(value: number | null | undefined, decimals: number): string {
   if (value == null) return '—'
@@ -75,6 +76,11 @@ export function ItemsPage(): React.JSX.Element {
   }
   const { itemFilters, setItemFilters, resetItemFilters, openItemForm, openMoveForm, setOpenItem, openItemId, searchFocusToken } =
     useUiStore()
+  const [searchText, setSearchText] = useState(itemFilters.search ?? '')
+  const debouncedSearch = useDebouncedValue(searchText, 250)
+  useEffect(() => {
+    if ((itemFilters.search ?? '') !== debouncedSearch) setItemFilters({ search: debouncedSearch })
+  }, [debouncedSearch, itemFilters.search, setItemFilters])
   const { data, isLoading, isPlaceholderData } = useItems(itemFilters)
   usePageLoadTiming('items', !isLoading && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const { data: suppliers } = useSuppliers()
@@ -100,8 +106,8 @@ export function ItemsPage(): React.JSX.Element {
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={searchRef}
-            value={itemFilters.search ?? ''}
-            onChange={(e) => setItemFilters({ search: e.target.value })}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             placeholder="搜索编码、名称、规格、库位、备注…"
             className="h-8 pl-8"
           />
@@ -188,7 +194,7 @@ export function ItemsPage(): React.JSX.Element {
         </Select>
 
         {filtered && (
-          <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={resetItemFilters}>
+          <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={() => { setSearchText(''); resetItemFilters() }}>
             <XIcon className="size-3" />
             清除
           </Button>
@@ -253,7 +259,7 @@ export function ItemsPage(): React.JSX.Element {
             }
             action={
               filtered ? (
-                <Button variant="outline" onClick={resetItemFilters}>
+                <Button variant="outline" onClick={() => { setSearchText(''); resetItemFilters() }}>
                   清除筛选
                 </Button>
               ) : (

@@ -31,7 +31,7 @@ const OUTWARD_REASONS: MoveReason[] = ['sale', 'other']
 export function MoveFormDialog(): React.JSX.Element {
   const { moveFormOpen, moveFormDefaults, closeMoveForm } = useUiStore()
   const { data: settings } = useSettings()
-  const { data: itemsResult } = useItems({ scope: 'active', sort: 'code', limit: 2000 })
+  const { data: itemsResult } = useItems({ scope: 'active', sort: 'code', limit: 2000 }, moveFormOpen)
 
   const [direction, setDirection] = useState<'in' | 'out'>('in')
   const [itemId, setItemId] = useState('')

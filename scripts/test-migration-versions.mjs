@@ -34,8 +34,8 @@ const preserved = {
   item_stock: 'item_id,current_stock'
 }
 
-for (let version = 1; version <= 7; version++) {
-  test('v' + version + ' backup upgrades to v8 and reopens without changes', () => {
+for (let version = 1; version <= 8; version++) {
+  test('v' + version + ' backup upgrades to v9 and reopens without changes', () => {
     const { root, db } = fixture(version)
     try {
       const before = Object.fromEntries(Object.entries(preserved).map(([table, columns]) =>
@@ -47,7 +47,7 @@ for (let version = 1; version <= 7; version++) {
       copyFileSync(join(root, 'data', 'stockflow.db'), join(copy, 'data', 'stockflow.db'))
       for (let attempt = 0; attempt < 2; attempt++) {
         openDatabase(copy)
-        assert.equal(queryOne('PRAGMA user_version').user_version, 8)
+        assert.equal(queryOne('PRAGMA user_version').user_version, 9)
         for (const [table, columns] of Object.entries(preserved)) {
           assert.deepEqual(query('SELECT ' + columns + ' FROM ' + table + ' ORDER BY 1'), before[table])
         }
@@ -74,18 +74,18 @@ test('failed v5 migration rolls back DDL and version, then can be retried', () =
     check.exec('DROP TABLE purchase_receipt_lines')
     check.close()
     openDatabase(root)
-    assert.equal(queryOne('PRAGMA user_version').user_version, 8)
+    assert.equal(queryOne('PRAGMA user_version').user_version, 9)
   } finally { closeDatabase(); rmSync(root, { recursive: true, force: true }) }
 })
 
-test('fresh database initializes to v8 and reopens', () => {
+test('fresh database initializes to v9 and reopens', () => {
   const root = mkdtempSync(join(tmpdir(), 'stockflow-fresh-'))
   try {
     openDatabase(root)
-    assert.equal(queryOne('PRAGMA user_version').user_version, 8)
+    assert.equal(queryOne('PRAGMA user_version').user_version, 9)
     assert.equal(query('PRAGMA foreign_key_check').length, 0)
     closeDatabase()
     openDatabase(root)
-    assert.equal(queryOne('PRAGMA user_version').user_version, 8)
+    assert.equal(queryOne('PRAGMA user_version').user_version, 9)
   } finally { closeDatabase(); rmSync(root, { recursive: true, force: true }) }
 })

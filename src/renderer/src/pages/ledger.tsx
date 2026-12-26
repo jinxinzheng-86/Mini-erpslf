@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDownUpIcon, BanIcon, DownloadIcon, ScrollTextIcon, SearchIcon } from 'lucide-react'
 import type { MoveDirection } from '@shared/types'
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,7 @@ import { useAppMutation, useMoves } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { cn } from '@/lib/utils'
 import { usePageLoadTiming } from '@/hooks/use-perf'
+import { useDebouncedValue } from '@/hooks/use-debounce'
 
 /**
  * The Material_Log sheet — the ledger everything else is derived from.
@@ -37,6 +38,11 @@ import { usePageLoadTiming } from '@/hooks/use-perf'
  */
 export function LedgerPage(): React.JSX.Element {
   const { moveFilters, setMoveFilters, openMoveForm } = useUiStore()
+  const [searchText, setSearchText] = useState(moveFilters.search ?? '')
+  const debouncedSearch = useDebouncedValue(searchText, 250)
+  useEffect(() => {
+    if ((moveFilters.search ?? '') !== debouncedSearch) setMoveFilters({ search: debouncedSearch })
+  }, [debouncedSearch, moveFilters.search, setMoveFilters])
   const { data, isLoading, isPlaceholderData } = useMoves(moveFilters)
   usePageLoadTiming('ledger', !isLoading && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const [voidTarget, setVoidTarget] = useState<{ id: string; label: string } | null>(null)
@@ -64,8 +70,8 @@ export function LedgerPage(): React.JSX.Element {
         <div className="relative min-w-48 flex-1">
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            value={moveFilters.search ?? ''}
-            onChange={(e) => setMoveFilters({ search: e.target.value })}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             placeholder="搜索物料、参考编号、订单、备注…"
             className="h-8 pl-8"
           />

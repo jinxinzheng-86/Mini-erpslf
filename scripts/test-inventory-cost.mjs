@@ -59,7 +59,7 @@ test('v3 migration preserves stock and historical rows; unknown includes product
   assert.deepEqual(inventoryCostRepo.classify().map(r => [r.code,r.status]),
     [['A','pending'],['B','pending'],['C','ready'],['D','negative']])
   assert.ok(query('SELECT cost_status FROM stock_moves').every(r => r.cost_status === 'unknown'))
-  assert.equal(queryOne('PRAGMA user_version').user_version, 8)
+  assert.equal(queryOne('PRAGMA user_version').user_version, 9)
 }))
 
 test('initialization is quantity-neutral, evidenced and immutable', () => fixture(dir => {

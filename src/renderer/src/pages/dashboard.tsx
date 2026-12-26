@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useItems, useStats } from '@/hooks/use-data'
+import { useItems, useOverview } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { ITEM_TYPES } from '@shared/types'
 import type { ItemQuery } from '@shared/types'
@@ -23,17 +23,17 @@ function unitCost(micros: number | null | undefined): string {
 export function DashboardPage(): React.JSX.Element {
   const navigate = useNavigate()
   const { openMoveForm, openItemId, setOpenItem } = useUiStore()
-  const { data: stats, isLoading: statsLoading } = useStats()
+  const { data: overview, isLoading: statsLoading } = useOverview()
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<ItemQuery['sort']>('code')
   const [page, setPage] = useState(0)
   const { data, isLoading } = useItems({ search, sort, limit: 50, offset: page * 50 })
-  usePageLoadTiming('dashboard', !statsLoading && !isLoading && !!stats && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
+  usePageLoadTiming('dashboard', !statsLoading && !isLoading && !!overview && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const tiles = [
-    ['物料总数', stats?.itemCount.toLocaleString('zh-CN') ?? '—'],
-    ['已知库存金额', stats ? money(stats.inventoryValueMinor) : '—'],
-    ['非零库存物料', stats?.nonzeroStockCount.toLocaleString('zh-CN') ?? '—'],
-    ['成本待确认', stats?.pendingCostCount.toLocaleString('zh-CN') ?? '—']
+    ['物料总数', overview?.itemCount.toLocaleString('zh-CN') ?? '—'],
+    ['库存总金额', overview ? money(overview.inventoryValueMinor) : '—'],
+    ['库存预警', overview?.belowReorderCount.toLocaleString('zh-CN') ?? '—'],
+    ['待处理单据', overview?.pendingDocumentCount.toLocaleString('zh-CN') ?? '—']
   ]
   return <div className="space-y-4 p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -50,7 +50,7 @@ export function DashboardPage(): React.JSX.Element {
         <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       </div>)}
     </div>
-    {!!stats?.pendingCostCount && <p className="text-sm text-muted-foreground">库存金额仅包含已确认成本。待确认成本的物料需先在物料详情中初始化成本。</p>}
+    {!!overview?.pendingCostCount && <p className="text-sm text-muted-foreground">库存金额仅包含已确认成本。{overview.pendingCostCount} 项待确认成本的物料需先在物料详情中初始化成本。</p>}
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="mr-2 text-lg font-semibold">库存明细</h2>
       <Input className="max-w-sm" placeholder="搜索编码、名称、规格" value={search}

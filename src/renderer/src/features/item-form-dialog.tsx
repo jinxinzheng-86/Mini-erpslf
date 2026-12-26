@@ -69,10 +69,11 @@ const num = (value: string): number | null => {
 export function ItemFormDialog(): React.JSX.Element {
   const { itemFormOpen, itemFormId, itemFormDefaults, closeItemForm } = useUiStore()
   const { data: detail } = useItemDetail(itemFormOpen ? itemFormId : null)
-  const { data: units } = useItemUnits()
-  const { data: locations } = useItemLocations()
-  const { data: racks } = useItemRacks()
-  const { data: boxes } = usePackingBoxes()
+  // 物料编辑弹窗未打开时不预取字典，避免首屏和切页时产生无意义 IPC。
+  const { data: units } = useItemUnits(itemFormOpen)
+  const { data: locations } = useItemLocations(itemFormOpen)
+  const { data: racks } = useItemRacks(itemFormOpen)
+  const { data: boxes } = usePackingBoxes(false, itemFormOpen)
   const { data: settings } = useSettings()
 
   const [form, setForm] = useState<FormState>(EMPTY)

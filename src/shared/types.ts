@@ -442,6 +442,58 @@ export interface DashboardStats {
   reorderList: { code: string; name: string; unit: string; freeStock: number; reorderLevel: number }[]
 }
 
+export type DocumentKind = 'purchase' | 'issue'
+export type DocumentStatus = 'draft' | 'confirmed'
+
+/** 采购入库单或普通出库单的只读列表摘要。 */
+export interface DocumentSummary {
+  kind: DocumentKind
+  id: string
+  documentNo: string
+  businessDate: number
+  status: DocumentStatus
+  createdAt: number
+  confirmedAt: number | null
+  amountMinor: number
+  lineCount: number
+  remarks: string | null
+  reason: string | null
+}
+
+export interface DocumentLine {
+  id: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  itemUnit: string
+  quantityScaled: number
+  unitCostMicros: number | null
+  amountMinor: number | null
+  beforeQuantityScaled: number | null
+  beforeValueMinor: number | null
+  afterQuantityScaled: number | null
+  afterValueMinor: number | null
+  afterAverageMicros: number | null
+  moveId: string | null
+  reversedAt: number | null
+  reversalMoveId: string | null
+}
+
+export interface DocumentDetail {
+  summary: DocumentSummary
+  lines: DocumentLine[]
+}
+
+/** 当前库存总览只需要这些字段；不触发旧订单/计划/BOM 统计。 */
+export interface DashboardOverview {
+  itemCount: number
+  inventoryValueMinor: number
+  pendingCostCount: number
+  belowReorderCount: number
+  pendingDocumentCount: number
+  recentDocuments: DocumentSummary[]
+}
+
 export interface AppSettings {
   companyName: string | null
   /** Shown on exports and the window title. */

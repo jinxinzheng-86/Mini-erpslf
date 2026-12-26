@@ -409,6 +409,7 @@ export interface StockFlowApi {
 
   dashboard: {
     stats: () => Promise<DashboardStats>
+    overview: () => Promise<import('./types').DashboardOverview>
   }
 
   backup: {

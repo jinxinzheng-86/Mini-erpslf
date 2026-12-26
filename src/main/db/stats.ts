@@ -1,6 +1,6 @@
-import type { DashboardStats } from '@shared/types'
+import type { DashboardOverview, DashboardStats, DocumentSummary } from '@shared/types'
 import { ITEM_TYPES } from '@shared/types'
-import { queryOne } from './connection'
+import { query, queryOne } from './connection'
 import { itemsRepo } from './items'
 import { movesRepo } from './moves'
 import { ordersRepo } from './orders'
@@ -10,6 +10,56 @@ import { suppliersRepo } from './suppliers'
 const DAY = 86_400_000
 
 export const statsRepo = {
+  /** 当前启用的库存总览：一次流水聚合 + 两次轻量单据查询，不计算旧 BOM/订单指标。 */
+  overview(): DashboardOverview {
+    const summary = queryOne<{
+      itemCount: number
+      inventoryValueMinor: number
+      pendingCostCount: number
+      belowReorderCount: number
+    }>(
+      `WITH flow AS (
+         SELECT item_id,
+           SUM(CASE WHEN direction = 'in' THEN qty ELSE 0 END) AS total_in,
+           SUM(CASE WHEN direction = 'out' THEN qty ELSE 0 END) AS total_out
+         FROM stock_moves WHERE voided_at IS NULL GROUP BY item_id
+       )
+       SELECT COUNT(*) AS itemCount,
+         COALESCE(SUM(CASE WHEN b.cost_status = 'ready' THEN b.value_minor ELSE 0 END), 0) AS inventoryValueMinor,
+         COALESCE(SUM(CASE WHEN b.cost_status = 'pending'
+           AND i.opening_stock + COALESCE(f.total_in, 0) - COALESCE(f.total_out, 0) != 0 THEN 1 ELSE 0 END), 0) AS pendingCostCount,
+         COALESCE(SUM(CASE WHEN i.reorder_level > 0
+           AND i.opening_stock + COALESCE(f.total_in, 0) - COALESCE(f.total_out, 0) - COALESCE(c.committed, 0) <= i.reorder_level
+           THEN 1 ELSE 0 END), 0) AS belowReorderCount
+       FROM items i
+       LEFT JOIN flow f ON f.item_id = i.id
+       LEFT JOIN item_committed c ON c.item_id = i.id
+       LEFT JOIN item_cost_balances b ON b.item_id = i.id
+       WHERE i.archived_at IS NULL`
+    )!
+    const pendingDocumentCount = queryOne<{ n: number }>(
+      `SELECT (SELECT COUNT(*) FROM purchase_receipts WHERE status = 'draft')
+            + (SELECT COUNT(*) FROM issue_documents WHERE status = 'draft') AS n`
+    )!.n
+    const recentDocuments = query<DocumentSummary>(
+      `SELECT 'purchase' AS kind, p.id, p.document_no AS documentNo, p.business_date AS businessDate,
+              p.status, p.created_at AS createdAt, p.confirmed_at AS confirmedAt, p.remarks,
+              NULL AS reason,
+              COALESCE((SELECT SUM(l.amount_minor) FROM purchase_receipt_lines l WHERE l.receipt_id = p.id), 0) AS amountMinor,
+              (SELECT COUNT(*) FROM purchase_receipt_lines l WHERE l.receipt_id = p.id) AS lineCount
+         FROM purchase_receipts p
+       UNION ALL
+       SELECT 'issue' AS kind, d.id, d.document_no AS documentNo, d.business_date AS businessDate,
+              d.status, d.created_at AS createdAt, d.confirmed_at AS confirmedAt, d.remarks,
+              d.reason,
+              COALESCE((SELECT SUM(l.amount_minor) FROM issue_document_lines l WHERE l.document_id = d.id), 0) AS amountMinor,
+              (SELECT COUNT(*) FROM issue_document_lines l WHERE l.document_id = d.id) AS lineCount
+         FROM issue_documents d
+       ORDER BY createdAt DESC LIMIT 6`
+    )
+    return { ...summary, pendingDocumentCount, recentDocuments }
+  },
+
   dashboard(): DashboardStats {
     const startOfToday = new Date(new Date().setHours(0, 0, 0, 0)).getTime()
 

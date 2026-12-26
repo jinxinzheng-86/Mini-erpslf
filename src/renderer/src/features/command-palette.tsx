@@ -30,7 +30,7 @@ export function CommandPalette(): React.JSX.Element {
 
   // Search the master rather than only what is on screen, capped so a big master does
   // not make every keystroke expensive.
-  const { data: itemsResult } = useItems({ search: search || undefined, scope: 'active', limit: 8, sort: 'code' })
+  const { data: itemsResult } = useItems({ search: search || undefined, scope: 'active', limit: 8, sort: 'code' }, paletteOpen)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

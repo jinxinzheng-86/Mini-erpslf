@@ -58,6 +58,7 @@ function measure(label, { items, movesPerItem }) {
       revision: 'baseline-before-phase2-optimization'
     }
     const read = {
+      overview_new: bench(() => statsRepo.overview()),
       dashboard: bench(() => statsRepo.dashboard()),
       inventory_default_50: bench(() => itemsRepo.list({ limit: 50 })),
       inventory_page_300: bench(() => itemsRepo.list({ limit: 300 })),

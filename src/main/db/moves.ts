@@ -234,11 +234,16 @@ export const movesRepo = {
     }
 
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+    // 计数无需连接物料/订单，除非搜索条件本身引用了它们；避免 10 万条流水库上
+    // 为每一行做无意义的关联查找。
+    const countJoins = q.search?.trim()
+      ? `JOIN items i ON i.id = m.item_id
+         LEFT JOIN orders o ON o.id = m.order_id`
+      : ''
     const total =
       queryOne<{ c: number }>(
         `SELECT COUNT(*) AS c FROM stock_moves m
-           JOIN items i ON i.id = m.item_id
-           LEFT JOIN orders o ON o.id = m.order_id
+           ${countJoins}
            ${whereSql}`,
         params
       )?.c ?? 0

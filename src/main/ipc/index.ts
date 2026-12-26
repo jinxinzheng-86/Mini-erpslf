@@ -662,6 +662,7 @@ export function registerIpc(context: IpcContext): void {
   /* ------------------------------- dashboard ------------------------------ */
 
   handle('dashboard:stats', () => statsRepo.dashboard())
+  handle('dashboard:overview', () => statsRepo.overview())
 
   /* --------------------------------- backup ------------------------------- */
 

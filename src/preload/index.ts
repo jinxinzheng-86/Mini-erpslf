@@ -156,7 +156,8 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
   },
 
   dashboard: {
-    stats: () => invoke('dashboard:stats')
+    stats: () => invoke('dashboard:stats'),
+    overview: () => invoke('dashboard:overview')
   },
 
   backup: {

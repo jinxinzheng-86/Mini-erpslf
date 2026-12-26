@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { toast } from 'sonner'
 import type {
   AppSettings,
+  DashboardOverview,
   DashboardStats,
   ItemQuery,
   ItemWithStock,
@@ -34,14 +35,20 @@ export function useStats(): UseQueryResult<DashboardStats> {
   return useQuery({ queryKey: qk.stats, queryFn: () => api().dashboard.stats(), staleTime: 10_000 })
 }
 
+export function useOverview(): UseQueryResult<DashboardOverview> {
+  return useQuery({ queryKey: qk.overview, queryFn: () => api().dashboard.overview(), staleTime: 15_000 })
+}
+
 export function useSuppliers(search?: string): UseQueryResult<Supplier[]> {
   return useQuery({ queryKey: qk.suppliers(search), queryFn: () => api().suppliers.list(search), staleTime: 30_000 })
 }
 
-export function useItems(query: ItemQuery): UseQueryResult<{ items: ItemWithStock[]; total: number }> {
+export function useItems(query: ItemQuery, enabled = true): UseQueryResult<{ items: ItemWithStock[]; total: number }> {
   return useQuery({
     queryKey: qk.items(query),
     queryFn: () => api().items.list(query),
+    enabled,
+    staleTime: 10_000,
     // Keeps the table on screen while a filter change is in flight, so the layout
     // does not collapse to a spinner on every keystroke.
     placeholderData: (prev) => prev
@@ -56,12 +63,12 @@ export function useItemDetail(id: string | null) {
   })
 }
 
-export function useItemLocations(): UseQueryResult<string[]> {
-  return useQuery({ queryKey: qk.itemLocations, queryFn: () => api().items.locations(), staleTime: 60_000 })
+export function useItemLocations(enabled = true): UseQueryResult<string[]> {
+  return useQuery({ queryKey: qk.itemLocations, queryFn: () => api().items.locations(), staleTime: 60_000, enabled })
 }
 
-export function useItemRacks(): UseQueryResult<string[]> {
-  return useQuery({ queryKey: qk.itemRacks, queryFn: () => api().items.racks(), staleTime: 60_000 })
+export function useItemRacks(enabled = true): UseQueryResult<string[]> {
+  return useQuery({ queryKey: qk.itemRacks, queryFn: () => api().items.racks(), staleTime: 60_000, enabled })
 }
 
 export function useItemSuppliers(itemId: string | null) {
@@ -81,11 +88,12 @@ export function useSupplierDetail(id: string | null): UseQueryResult<SupplierDet
 }
 
 /** The editable packing-box list, which the item form's dropdown reads. */
-export function usePackingBoxes(includeArchived = false): UseQueryResult<PackingBox[]> {
+export function usePackingBoxes(includeArchived = false, enabled = true): UseQueryResult<PackingBox[]> {
   return useQuery({
     queryKey: [...qk.editablesBoxes, includeArchived],
     queryFn: () => api().editables.packingBoxes.list(includeArchived),
-    staleTime: 60_000
+    staleTime: 60_000,
+    enabled
   })
 }
 
@@ -97,8 +105,8 @@ export function usePackingBoxItems(id: string | null) {
   })
 }
 
-export function useItemUnits(): UseQueryResult<string[]> {
-  return useQuery({ queryKey: qk.itemUnits, queryFn: () => api().items.units(), staleTime: 60_000 })
+export function useItemUnits(enabled = true): UseQueryResult<string[]> {
+  return useQuery({ queryKey: qk.itemUnits, queryFn: () => api().items.units(), staleTime: 60_000, enabled })
 }
 
 export function useBom(fgItemId?: string) {
@@ -173,6 +181,7 @@ export function useMoves(query: MoveQuery) {
   return useQuery({
     queryKey: qk.moves(query),
     queryFn: () => api().moves.list(query),
+    staleTime: 10_000,
     placeholderData: (prev) => prev
   })
 }

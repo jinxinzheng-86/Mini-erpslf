@@ -405,12 +405,16 @@ export const itemsRepo = {
       location: 'i.location IS NULL, i.location COLLATE NOCASE ASC, i.rack COLLATE NOCASE ASC, i.code COLLATE NOCASE ASC'
     }[q.sort ?? 'code']
 
+    const countNeedsStock = !!q.stockFilter && q.stockFilter !== 'all' && q.stockFilter !== 'no_reorder_level'
+    const countJoins = countNeedsStock
+      ? `LEFT JOIN item_stock st ON st.item_id = i.id
+         LEFT JOIN item_committed c ON c.item_id = i.id`
+      : ''
     const total =
       queryOne<{ c: number }>(
         `SELECT COUNT(*) AS c
            FROM items i
-           LEFT JOIN item_stock st    ON st.item_id = i.id
-           LEFT JOIN item_committed c ON c.item_id = i.id
+           ${countJoins}
            ${whereSql}`,
         params
       )?.c ?? 0
