@@ -186,6 +186,14 @@ export interface IssueResult {
   error?: string
 }
 
+/** 渲染进程到主进程的轻量性能记录，仅写入日志。 */
+export interface PerfReport {
+  kind: 'app-ready' | 'page-switch' | 'page-data'
+  name: string
+  durationMs: number
+  detail?: string
+}
+
 /** The contract exposed on `window.api`. Every method crosses the IPC bridge. */
 export interface StockFlowApi {
   stockInitialization: {
@@ -200,6 +208,10 @@ export interface StockFlowApi {
     showItemInFolder: (path: string) => Promise<void>
     revealLogs: () => Promise<void>
     relaunch: () => Promise<void>
+  }
+
+  perf: {
+    report: (entry: PerfReport) => Promise<void>
   }
 
   settings: {

@@ -16,20 +16,24 @@ import { SettingsPage } from '@/pages/settings'
 import { StockInitializationPage } from '@/pages/stock-initialization'
 import { useLiveUpdates, useSettings } from '@/hooks/use-data'
 import { setTheme } from '@/hooks/use-theme'
+import { RouteTiming, useAppReadyTiming } from '@/hooks/use-perf'
 import { useUiStore } from '@/store/ui'
 
 function AppRoutes(): React.JSX.Element {
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/items" element={<ItemsPage />} />
-        <Route path="/stock-initialization" element={<StockInitializationPage />} />
-        <Route path="/ledger" element={<LedgerPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <>
+      <RouteTiming />
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/items" element={<ItemsPage />} />
+          <Route path="/stock-initialization" element={<StockInitializationPage />} />
+          <Route path="/ledger" element={<LedgerPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </>
   )
 }
 
@@ -101,6 +105,7 @@ export default function App(): React.JSX.Element {
   useLiveUpdates()
   const { data: settings, isLoading } = useSettings()
   const [themeApplied, setThemeApplied] = useState(false)
+  useAppReadyTiming(!isLoading && !!settings)
 
   useEffect(() => {
     if (settings && !themeApplied) {

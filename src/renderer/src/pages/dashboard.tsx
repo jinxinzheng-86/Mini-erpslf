@@ -7,6 +7,7 @@ import { useUiStore } from '@/store/ui'
 import { ITEM_TYPES } from '@shared/types'
 import type { ItemQuery } from '@shared/types'
 import { ItemDetailSheet } from '@/features/item-detail-sheet'
+import { usePageLoadTiming } from '@/hooks/use-perf'
 
 function money(cents: number | null | undefined): string {
   if (cents == null) return '待初始化'
@@ -22,11 +23,12 @@ function unitCost(micros: number | null | undefined): string {
 export function DashboardPage(): React.JSX.Element {
   const navigate = useNavigate()
   const { openMoveForm, openItemId, setOpenItem } = useUiStore()
-  const { data: stats } = useStats()
+  const { data: stats, isLoading: statsLoading } = useStats()
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<ItemQuery['sort']>('code')
   const [page, setPage] = useState(0)
   const { data, isLoading } = useItems({ search, sort, limit: 50, offset: page * 50 })
+  usePageLoadTiming('dashboard', !statsLoading && !isLoading && !!stats && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const tiles = [
     ['物料总数', stats?.itemCount.toLocaleString('zh-CN') ?? '—'],
     ['已知库存金额', stats ? money(stats.inventoryValueMinor) : '—'],

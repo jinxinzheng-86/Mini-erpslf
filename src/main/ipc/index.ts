@@ -2,7 +2,7 @@ import { app, dialog, ipcMain, shell, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
 import type { AppSettings, ItemQuery, MoveQuery, OrderQuery, OrderStatus, Supplier } from '@shared/types'
-import type { ItemDetail, ItemInput, MoveInput, NewSupplierInput, OrderInput, PhotoInput } from '@shared/api'
+import type { ItemDetail, ItemInput, MoveInput, NewSupplierInput, OrderInput, PerfReport, PhotoInput } from '@shared/api'
 import {
   bomRepo,
   closeDatabase,
@@ -32,6 +32,7 @@ import { locationSummaries, orderPacking, pickListFor, weightRollup } from '../s
 import { createBackup, listBackups, stageRestore } from '../services/backup'
 import * as exporters from '../services/export'
 import { log, errText } from '../lib/log'
+import { measuredIpc } from '../lib/perf'
 
 export interface IpcContext {
   userDataPath: string
@@ -51,7 +52,7 @@ function handle<TArgs extends unknown[], TResult>(
 ): void {
   ipcMain.handle(channel, async (_event, ...args) => {
     try {
-      return await fn(...(args as TArgs))
+      return await measuredIpc(channel, () => fn(...(args as TArgs)))
     } catch (err) {
       log.error('ipc', `${channel} failed`, err)
       throw new Error(err instanceof Error ? err.message : errText(err))
@@ -98,6 +99,15 @@ export function registerIpc(context: IpcContext): void {
   })
 
   /* --------------------------------- app ---------------------------------- */
+
+  handle('perf:report', (entry: PerfReport) => {
+    // 只接受固定字段与有限长度，避免把业务数据或异常大的内容写进日志。
+    const kind = ['app-ready', 'page-switch', 'page-data'].includes(entry.kind) ? entry.kind : 'unknown'
+    const name = String(entry.name).slice(0, 80)
+    const detail = entry.detail ? ` detail=${String(entry.detail).slice(0, 160)}` : ''
+    const ms = Number.isFinite(entry.durationMs) ? Math.max(0, entry.durationMs).toFixed(1) : 'NaN'
+    log.info('perf', `${kind} ${name} duration=${ms}ms${detail}`)
+  })
 
   handle('app:info', () => ({
     version: app.getVersion(),

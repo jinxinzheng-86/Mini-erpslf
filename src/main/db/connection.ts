@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { migrations, LATEST_VERSION } from './schema'
 import { log } from '../lib/log'
+import { timedDb } from '../lib/perf'
 
 let db: DatabaseSync | null = null
 let dbPath = ''
@@ -132,16 +133,18 @@ export function closeDatabase(): void {
 }
 
 export function query<T>(sql: string, params: unknown[] = []): T[] {
-  return getDb().prepare(sql).all(...bind(params)) as T[]
+  return timedDb(sql, () => getDb().prepare(sql).all(...bind(params)) as T[])
 }
 
 export function queryOne<T>(sql: string, params: unknown[] = []): T | undefined {
-  return getDb().prepare(sql).get(...bind(params)) as T | undefined
+  return timedDb(sql, () => getDb().prepare(sql).get(...bind(params)) as T | undefined)
 }
 
 export function run(sql: string, params: unknown[] = []): { changes: number } {
-  const result = getDb()
-    .prepare(sql)
-    .run(...bind(params))
-  return { changes: Number(result.changes) }
+  return timedDb(sql, () => {
+    const result = getDb()
+      .prepare(sql)
+      .run(...bind(params))
+    return { changes: Number(result.changes) }
+  })
 }

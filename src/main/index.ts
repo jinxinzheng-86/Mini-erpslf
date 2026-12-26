@@ -8,8 +8,10 @@ import { registerIpc } from './ipc'
 import { applyPendingRestore, createBackup } from './services/backup'
 import { initLogFile, log } from './lib/log'
 import { buildAppMenu } from './menu'
+import { performance } from 'node:perf_hooks'
 
 let mainWindow: BrowserWindow | null = null
+const processStartedAt = performance.now()
 
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -46,7 +48,10 @@ function createWindow(): BrowserWindow {
     }
   })
 
-  win.on('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    log.info('perf', `startup window-visible from-main=${(performance.now() - processStartedAt).toFixed(1)}ms`)
+    win.show()
+  })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
@@ -142,6 +147,7 @@ function bootstrap(): void {
 
       nativeTheme.themeSource = settingsRepo.getAll().theme
       registerIpc({ userDataPath, broadcast })
+      log.info('perf', `startup main-ready from-main=${(performance.now() - processStartedAt).toFixed(1)}ms`)
 
       ipcMain.on('theme:set', (_event, theme: 'light' | 'dark' | 'system') => {
         nativeTheme.themeSource = theme

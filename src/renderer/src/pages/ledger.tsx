@@ -26,6 +26,7 @@ import { formatDate, formatQty, MOVE_REASON_LABELS, pluralise } from '@/lib/form
 import { useAppMutation, useMoves } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { cn } from '@/lib/utils'
+import { usePageLoadTiming } from '@/hooks/use-perf'
 
 /**
  * The Material_Log sheet — the ledger everything else is derived from.
@@ -37,6 +38,7 @@ import { cn } from '@/lib/utils'
 export function LedgerPage(): React.JSX.Element {
   const { moveFilters, setMoveFilters, openMoveForm } = useUiStore()
   const { data, isLoading, isPlaceholderData } = useMoves(moveFilters)
+  usePageLoadTiming('ledger', !isLoading && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const [voidTarget, setVoidTarget] = useState<{ id: string; label: string } | null>(null)
   const [voidReason, setVoidReason] = useState('')
 

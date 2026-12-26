@@ -18,6 +18,7 @@ import { useItemLocations, useItems, useSuppliers } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { formatQty, formatWeight, pluralise } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { usePageLoadTiming } from '@/hooks/use-perf'
 
 function costText(value: number | null | undefined, decimals: number): string {
   if (value == null) return '—'
@@ -75,6 +76,7 @@ export function ItemsPage(): React.JSX.Element {
   const { itemFilters, setItemFilters, resetItemFilters, openItemForm, openMoveForm, setOpenItem, openItemId, searchFocusToken } =
     useUiStore()
   const { data, isLoading, isPlaceholderData } = useItems(itemFilters)
+  usePageLoadTiming('items', !isLoading && !!data, `rows=${data?.items.length ?? 0} total=${data?.total ?? 0}`)
   const { data: suppliers } = useSuppliers()
   const { data: locations } = useItemLocations()
   const searchRef = useRef<HTMLInputElement>(null)

@@ -22,6 +22,10 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
     relaunch: () => invoke('app:relaunch')
   },
 
+  perf: {
+    report: (entry) => invoke('perf:report', entry)
+  },
+
   settings: {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch),
