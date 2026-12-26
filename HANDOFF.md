@@ -2,7 +2,7 @@
 
 ## 当前状态（第二阶段，2026-12-26）
 
-当前版本恢复了完整的业务导航结构，仍定位为轻量级本地 Windows 库存与组装成本软件。详细使用见 [WINDOWS-使用说明.md](WINDOWS-使用说明.md)，本轮验收见 [ACCEPTANCE_PHASE2.md](ACCEPTANCE_PHASE2.md)，后续生产设计见 [BOM_ASSEMBLY_PLAN.md](BOM_ASSEMBLY_PLAN.md)。
+当前版本恢复了完整的业务导航结构，并增加物料档案 Excel 往返导入/导出；仍定位为轻量级本地 Windows 库存与组装成本软件。详细使用见 [WINDOWS-使用说明.md](WINDOWS-使用说明.md)，Excel 导入规则见 [ITEM_IMPORT.md](ITEM_IMPORT.md) 与 [ACCEPTANCE_ITEM_IMPORT.md](ACCEPTANCE_ITEM_IMPORT.md)，上一轮验收见 [ACCEPTANCE_PHASE2.md](ACCEPTANCE_PHASE2.md)，后续生产设计见 [BOM_ASSEMBLY_PLAN.md](BOM_ASSEMBLY_PLAN.md)。
 
 ### 已开放且已接成本闭环
 
@@ -11,6 +11,7 @@
 - 库存业务：采购入库、销售出库（含其他普通出库）。独立页面；单据列表/搜索/成本快照由只读 `documentsRepo` 查询，写入继续复用 `purchaseService`/`issueService`，不重复实现。
 - 库存与单据：库存查询、单据管理、库存流水（原成本冲销）、库存初始化（适配工作簿功能保留，不导入历史 Excel）。
 - 统计与系统：库存报表、设置与备份。
+- 物料档案 Excel：右上角导出带「物料档案」「使用说明」的 .xlsx 模板；导入先校验表头/行、预览新增/更新/无变化/错误；支持「仅新增」「新增并更新」、空白保留原值、清空字段列显式清空；有错误整批阻止并可导出错误清单 CSV；确认前自动备份、单一事务、失败回滚；v10 `item_import_batches` 记录批次（文件名/SHA-256/模式/五项统计/时间/备份路径）不可改删。只改物料基础字段和指定首选供应商关联，库存/成本/历史流水不变。实现位于 `src/main/lib/xlsx.ts`、`services/item-excel.ts`、`services/item-import.ts`、`features/item-import-dialog.tsx`；自动测试 `scripts/test-item-import.mjs`。
 
 ### 尚未完成、仅占位（不得宣称已实现）
 
@@ -20,7 +21,7 @@
 
 ## 数据库与成本
 
-- 当前 schema **v9**：v8 的物料规格/待分类、库存/成本/采购/出库/冲销/初始化表原样保留；v9 追加索引与按物料下推的 `item_stock` 只读视图，不改数量金额，不改已发布 v1–v8 迁移。早期 v4–v9 实际由代码追加迁移，测试覆盖 v1–v8 升级到 v9。
+- 当前 schema **v10**：v8 的物料规格/待分类、库存/成本/采购/出库/冲销/初始化表原样保留；v9 追加索引与按物料下推的 `item_stock` 只读视图；v10 只追加 `item_import_batches` 和不可变触发器；不改数量金额，不改已发布 v1–v9 迁移。测试覆盖 v1–v9 升级到 v10。
 - 数量四位小数、金额分、单位成本六位，BigInt half-up；按确认顺序结转，历史成本快照不可改；未知成本 pending，禁止负库存，原成本冲销关联保护。
 - 正式数据目录 `%APPDATA%\StockFlow\data\stockflow.db`（勿用开发测试写正式库）；备份 `%APPDATA%\StockFlow\backups`；日志 `logs/main.log`。测试用 `STOCKFLOW_TEST_USER_DATA` 指向独立目录。
 

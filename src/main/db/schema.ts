@@ -694,4 +694,34 @@ migrations.push({
   }
 })
 
+migrations.push({
+  version: 10,
+  name: 'item-excel-import-batches',
+  up: (db) => {
+    db.exec(`
+      CREATE TABLE item_import_batches (
+        id TEXT PRIMARY KEY,
+        source_name TEXT NOT NULL,
+        source_sha256 TEXT NOT NULL,
+        mode TEXT NOT NULL CHECK (mode IN ('create_only','upsert')),
+        imported_at INTEGER NOT NULL,
+        total_rows INTEGER NOT NULL CHECK (total_rows >= 0),
+        new_count INTEGER NOT NULL CHECK (new_count >= 0),
+        update_count INTEGER NOT NULL CHECK (update_count >= 0),
+        unchanged_count INTEGER NOT NULL CHECK (unchanged_count >= 0),
+        skipped_existing_count INTEGER NOT NULL DEFAULT 0 CHECK (skipped_existing_count >= 0),
+        error_count INTEGER NOT NULL DEFAULT 0 CHECK (error_count >= 0),
+        backup_path TEXT NOT NULL,
+        CHECK (skipped_existing_count <= unchanged_count),
+        CHECK (new_count + update_count + unchanged_count + error_count = total_rows)
+      );
+      CREATE INDEX idx_item_import_batches_time ON item_import_batches(imported_at DESC);
+      CREATE TRIGGER item_import_batch_no_update BEFORE UPDATE ON item_import_batches
+        BEGIN SELECT RAISE(ABORT, 'Item import batch is immutable'); END;
+      CREATE TRIGGER item_import_batch_no_delete BEFORE DELETE ON item_import_batches
+        BEGIN SELECT RAISE(ABORT, 'Item import batch is immutable'); END;
+    `)
+  }
+})
+
 export const LATEST_VERSION = migrations[migrations.length - 1]!.version

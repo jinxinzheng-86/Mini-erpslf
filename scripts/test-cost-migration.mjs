@@ -30,6 +30,6 @@ test('v5 to latest retains confirmed purchase and cost balance', () => {
       const columns = before[i].length ? Object.keys(before[i][0]).join(',') : '*'
       assert.deepEqual(query('SELECT '+columns+' FROM '+t),before[i])
     })
-    assert.equal(queryOne('PRAGMA user_version').user_version,9)
+    assert.equal(queryOne('PRAGMA user_version').user_version,10)
   } finally { closeDatabase(); rmSync(dir,{recursive:true,force:true}) }
 })

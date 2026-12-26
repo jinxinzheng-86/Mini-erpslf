@@ -298,6 +298,11 @@ export interface StockFlowApi {
     /** Every item's balance at a chosen instant, from the ledger. */
     stockAsOf: (at: number) => Promise<StockAsOf[]>
     exportCsv: () => Promise<{ path: string | null }>
+    exportExcelTemplate: () => Promise<import('./item-import').ItemExcelExportResult>
+    importChoose: (mode: import('./item-import').ItemImportMode) => Promise<import('./item-import').ItemImportPreview | null>
+    importSetMode: (token: string, mode: import('./item-import').ItemImportMode) => Promise<import('./item-import').ItemImportPreview>
+    importExecute: (token: string) => Promise<import('./item-import').ItemImportResult>
+    importExportErrors: (token: string) => Promise<{ path: string | null }>
   }
 
   bom: {

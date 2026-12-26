@@ -247,15 +247,21 @@ export const itemsRepo = {
     }
     if (patch.unit !== undefined) {
       push('unit', patch.unit.trim() || current.unit)
-      if (patch.unit.trim() && patch.unit.trim() !== current.unit) push('unit_pending', 0)
+      if (patch.unitPending === undefined && patch.unit.trim() && patch.unit.trim() !== current.unit) push('unit_pending', 0)
     }
+    if (patch.unitPending !== undefined) push('unit_pending', patch.unitPending ? 1 : 0)
     if (patch.type !== undefined) {
       push('type', patch.type)
-      if (patch.type !== current.type || patch.categoryPending === false) push('category_pending', 0)
+      if (patch.categoryPending === undefined && patch.type !== current.type) push('category_pending', 0)
     }
+    if (patch.categoryPending !== undefined) push('category_pending', patch.categoryPending ? 1 : 0)
     if (patch.specification !== undefined) {
       next.specification = patch.specification?.trim() || null
       push('specification', next.specification)
+    }
+    if (patch.sourceCategory !== undefined) {
+      next.sourceCategory = patch.sourceCategory?.trim() || null
+      push('source_category', next.sourceCategory)
     }
     if (patch.openingStock !== undefined) push('opening_stock', round(patch.openingStock))
     if (patch.reorderLevel !== undefined) push('reorder_level', round(patch.reorderLevel))

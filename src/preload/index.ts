@@ -82,6 +82,11 @@ const api: StockFlowApi & { theme: { set: (theme: 'light' | 'dark' | 'system') =
     units: () => invoke('items:units'),
     stockAsOf: (at) => invoke('items:stockAsOf', at),
     exportCsv: () => invoke('items:exportCsv'),
+    exportExcelTemplate: () => invoke('items:exportExcelTemplate'),
+    importChoose: (mode) => invoke('items:importChoose', mode),
+    importSetMode: (token, mode) => invoke('items:importSetMode', token, mode),
+    importExecute: (token) => invoke('items:importExecute', token),
+    importExportErrors: (token) => invoke('items:importExportErrors', token),
 
     suppliers: (itemId) => invoke('items:suppliers', itemId),
     attachSupplier: (itemId, supplierId, details) => invoke('items:attachSupplier', itemId, supplierId, details),

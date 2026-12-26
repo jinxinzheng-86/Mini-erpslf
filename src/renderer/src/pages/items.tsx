@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { qk } from '@/lib/query-keys'
-import { ArrowDownUpIcon, BoxesIcon, DownloadIcon, MapPinIcon, PencilIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ArrowDownUpIcon, BoxesIcon, DownloadIcon, FileSpreadsheetIcon, MapPinIcon, PencilIcon, SearchIcon, UploadIcon, XIcon } from 'lucide-react'
+import { toast } from 'sonner'
 import type { ItemType } from '@shared/types'
 import { ITEM_TYPES } from '@shared/types'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ItemCode, ItemThumb, ItemTypeBadge, StockCell } from '@/components/stock-bits'
 import { ItemDetailSheet } from '@/features/item-detail-sheet'
+import { ItemImportDialog } from '@/features/item-import-dialog'
 import { useItemLocations, useItems, useSuppliers } from '@/hooks/use-data'
 import { useUiStore } from '@/store/ui'
 import { formatQty, formatWeight, pluralise } from '@/lib/format'
@@ -63,6 +65,7 @@ export function ItemsPage(): React.JSX.Element {
   const [bulkType, setBulkType] = useState<ItemType | ''>('')
   const [bulkMessage, setBulkMessage] = useState('')
   const [bulkConfirmed, setBulkConfirmed] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   useEffect(() => { void window.api.items.pendingCategories().then(setCategories).catch(e => setBulkMessage(String(e))) }, [])
   async function classify(): Promise<void> {
     if (categoryIndex === '' || !bulkType || !bulkConfirmed) return
@@ -73,6 +76,12 @@ export function ItemsPage(): React.JSX.Element {
       setCategoryIndex(''); setBulkConfirmed(false)
       await client.invalidateQueries({ queryKey: qk.itemsRoot })
     } catch (e) { setBulkMessage(String(e)) }
+  }
+  async function exportExcelTemplate(): Promise<void> {
+    try {
+      const saved = await window.api.items.exportExcelTemplate()
+      if (saved.path) toast.success(`Excel 模板已导出：${saved.rowCount} 条物料`, { description: saved.path })
+    } catch (err) { toast.error('导出 Excel 模板失败', { description: err instanceof Error ? err.message : String(err) }) }
   }
   const { itemFilters, setItemFilters, resetItemFilters, openItemForm, openMoveForm, setOpenItem, openItemId, searchFocusToken } =
     useUiStore()
@@ -104,9 +113,15 @@ export function ItemsPage(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-4 pb-3 pt-5">
-        <h1 className="text-2xl font-semibold tracking-tight">物料档案</h1>
-        <p className="mt-1 text-sm text-muted-foreground">维护物料编码、规格型号、单位、类型和补货点；点击行查看详情与成本初始化。</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3 pt-5">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">物料档案</h1>
+          <p className="mt-1 text-sm text-muted-foreground">维护物料编码、规格型号、单位、类型和补货点；点击行查看详情与成本初始化。</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => void exportExcelTemplate()}><FileSpreadsheetIcon className="size-3.5" />导出 Excel 模板</Button>
+          <Button size="sm" onClick={() => setImportOpen(true)}><UploadIcon className="size-3.5" />导入 Excel</Button>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
         <div className="relative min-w-48 flex-1">
@@ -214,7 +229,7 @@ export function ItemsPage(): React.JSX.Element {
           onClick={() => void window.api.items.exportCsv()}
         >
           <DownloadIcon className="size-3.5" />
-          导出
+          导出 CSV
         </Button>
       </div>
 
@@ -416,6 +431,7 @@ export function ItemsPage(): React.JSX.Element {
       </div>
 
       <ItemDetailSheet itemId={openItemId} onClose={() => setOpenItem(null)} />
+      <ItemImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   )
 }

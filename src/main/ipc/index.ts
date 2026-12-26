@@ -32,6 +32,9 @@ import type { CostInitializationInput } from '@shared/api'
 import { bookProduction, issueMaterial, planOrder, purchaseSuggestions } from '../services/planning'
 import { locationSummaries, orderPacking, pickListFor, weightRollup } from '../services/packing'
 import { createBackup, listBackups, stageRestore } from '../services/backup'
+import { exportItemTemplate } from '../services/item-excel'
+import { itemImportService } from '../services/item-import'
+import type { ItemImportMode } from '@shared/item-import'
 import * as exporters from '../services/export'
 import { log, errText } from '../lib/log'
 import { measuredIpc } from '../lib/perf'
@@ -391,6 +394,42 @@ export function registerIpc(context: IpcContext): void {
     const path = await saveAs(exporters.defaultNames.items())
     if (!path) return { path: null }
     exporters.exportItems(path)
+    return { path }
+  })
+
+  handle('items:exportExcelTemplate', async () => {
+    const path = await saveAs(`StockFlow-物料档案模板-${new Date().toISOString().slice(0, 10)}.xlsx`, 'xlsx')
+    if (!path) return { path: null, rowCount: 0 }
+    const rowCount = exportItemTemplate(path)
+    return { path, rowCount }
+  })
+
+  handle('items:importChoose', async (mode: ItemImportMode) => {
+    const win = focusedWindow()
+    const options = {
+      title: '选择物料档案 Excel（.xlsx）',
+      properties: ['openFile'] as 'openFile'[],
+      filters: [{ name: 'Excel 工作簿', extensions: ['xlsx'] }]
+    }
+    const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (picked.canceled || !picked.filePaths[0]) return null
+    return itemImportService.preview(picked.filePaths[0], mode)
+  })
+
+  handle('items:importSetMode', (token: string, mode: ItemImportMode) => itemImportService.setMode(token, mode))
+
+  handle('items:importExecute', (token: string) => {
+    const result = itemImportService.execute(token, ctx.userDataPath)
+    notifyChanged('items')
+    return result
+  })
+
+  handle('items:importExportErrors', async (token: string) => {
+    const csv = itemImportService.errorReport(token)
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+    const path = await saveAs(`StockFlow-物料导入错误清单-${stamp}.csv`, 'csv')
+    if (!path) return { path: null }
+    writeFileSync(path, csv, 'utf8')
     return { path }
   })
 
